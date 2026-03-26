@@ -28,13 +28,20 @@
                 <button>시작하기</button>
             </section>
 
-            <section>
+            <section class="service">
                 <h2>
                     서비스
                 </h2>
                 <p>
                     개인 조건에 맞는 청년 정책을 추천하고 비교해주는 웹 서비스입니다.
                 </p>
+
+                <div class="card-container">
+                    <div class="card"> 상자1</div>
+                    <div class="card"> 상자2</div>
+                    <div class="card"> 상자3</div>
+                    <div class="card"> 상자4</div>
+                </div>
             </section>
 
         </body>
@@ -55,7 +62,7 @@
 
             header {
                     background-color: white;
-                    padding: 20px;
+                    padding: 10px 30px;
 
                     display: flex;
                     justify-content: space-between;
@@ -64,9 +71,10 @@
 
             section {
                 background-color: white;
-                margin: 20px;
-                padding: 30px;
-                border-radius: 12px;
+                margin: 40px 0 0 0;
+                padding: 80px 20px;
+                border-radius: 0;
+                box-sizing: border-box;
             }
 
             button {
@@ -88,7 +96,7 @@
                 margin: 0;
                 border-radius: 0;
                 height: 400px;
-                background-image: "";
+                background-image: url("./화면/image/a.png.png");
                 background-size: cover;
                 background-position: center;
 
@@ -99,6 +107,46 @@
 
                 color: white;
             }
+
+            .hero button {
+                background-color: white;
+                color: black;
+            }
+
+            .service{
+            text-align: center;
+            padding: 60px, 20px;
+        }
+
+            .service h2 {
+                font-size:40px;
+                margin-bottom:10px;
+            }
+
+            .service p {
+                color: #555;
+                margin-bottom: 40px;
+            }
+
+            .card-container {
+                display: grid;
+                grid-template-columns: repeat(4, 200px);
+                justify-content: center;
+                gap: 20px;
+            }
+
+            .card {
+                background-color: white;
+                heigth: 120;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                border-radius: 10px;
+            }
         </style>
+
+    
+
+    
        
 </html>
