@@ -14,7 +14,7 @@
                     청온
                 </h2>
                 <a href="로그인.html">
-                <button>
+                <button class="로그인">
                     로그인
                 </button>
                 </a>
@@ -27,7 +27,9 @@
                 <!-- <p>
                     19~39세 청년이라면 누구나 쉽게 정책을 확인할 수 있습니다.
                 </p> -->
-                <button>시작하기</button>
+                <button class="start">
+                    시작하기
+                </button>
             </section>
 
             <section class="service">
@@ -77,29 +79,30 @@
         <style>
             body{
                 font-family: Arial, sans-serif;
-                background-color: #f5f5f5;
+                background-color: #ffffff;
                 margin: 0;
                 padding: 0;
             }
 
             header {
                     background-color: white;
-                    padding: 10px 30px;
+                    padding: 5px 20px;
 
                     display: flex;
                     justify-content: space-between;
                     align-items: center;
+                    
 }
 
             section {
                 background-color: white;
-                margin: 40px 0 0 0;
-                padding: 80px 20px;
+                margin: 0;
+                padding: 40px 20px;
                 border-radius: 0;
                 box-sizing: border-box;
             }
 
-            button {
+            .로그인 {
                 background-color: #2f6fed;
                 color: white;
                 border: none;
@@ -107,9 +110,22 @@
                 border-radius: 8px;
             }
 
-            button:hover {
+            .로그인:hover {
             background: #2960cf;
-        }
+            }
+
+           .start{
+                color: white;
+                border: none;
+                padding: 12px 20px;
+                border-radius: 8px;
+           }
+
+           .start:hover{
+            background: rgb(237, 237, 237)
+           }
+
+        
 
             footer {
                 text-align: center;
@@ -162,11 +178,11 @@
             }
 
             .card {
-                background-color: #f5f5f5;
-                width: 230px;
-                height: 110px;
+                background-color: #fbfbfb;
+                width: 250px;
+                height: 130px;
                 border-radius: 10px;
-                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
 
                 display: flex;
                 justify-content: center;
@@ -178,13 +194,14 @@
 
             .card h3 {
                 margin: 0;
-                margin-top: 10px;
+                margin-top: 15px;
                 margin-bottom: 10px;
                 font-size: 16px;
             }
 
             .card p {
                 margin: 10px;
+                margin-bottom: 10px;
                 font-size: 13px;
             }
         </style>
