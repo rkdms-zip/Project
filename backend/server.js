@@ -13,7 +13,7 @@ app.use(express.json());
 const db = mysql.createConnection({
   host: "localhost",
   user: "root",
-  password: "비밀번호",
+  password: "비밀번호", // '비밀번호'는 실제 비밀번호로 대체해야됨 
   database: "cheongon",
 });
 
@@ -26,10 +26,8 @@ db.connect((err) => {
 });
 
 
-// =======================
-// 📌 1. 회원가입
-// POST /signup
-// =======================
+//  회원가입
+
 app.post("/signup", async (req, res) => {
   const { email, password, name } = req.body;
 
@@ -44,28 +42,30 @@ app.post("/signup", async (req, res) => {
 
     db.query(sql, [email, hashed, name], (err) => {
       if (err) {
+        console.error("DB 쿼리 오류:", err); // 오류 로그 추가
         return res.status(400).send("이미 존재하는 이메일");
       }
       res.send("회원가입 완료");
     });
 
   } catch (err) {
+    console.error("서버 오류:", err); // 오류 로그 추가
     res.status(500).send("서버 오류");
   }
 });
 
+//로그인
 
-// =======================
-// 📌 2. 로그인
-// POST /login
-// =======================
-app.post("/login", (req, res) => {
+app.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
   const sql = "SELECT * FROM users WHERE email = ?";
 
   db.query(sql, [email], async (err, result) => {
-    if (err) return res.status(500).send("DB 오류");
+    if (err) {
+      console.error("DB 오류:", err); // 오류 로그 추가
+      return res.status(500).send("DB 오류");
+    }
 
     if (result.length === 0) {
       return res.status(400).json({ message: "유저 없음" });
@@ -91,10 +91,8 @@ app.post("/login", (req, res) => {
 });
 
 
-// =======================
-// 📌 3. 정책 조회 (외부 API)
-// GET /policies
-// =======================
+// 정책 조회 (외부 API)
+
 app.get("/policies", async (req, res) => {
   try {
     const response = await axios.get(
@@ -112,15 +110,14 @@ app.get("/policies", async (req, res) => {
     res.json(response.data);
 
   } catch (err) {
-    console.error(err);
+    console.error("외부 API 오류:", err); // 오류 로그 추가
     res.status(500).send("외부 API 오류");
   }
 });
 
+// 서버 실행
 
-// =======================
-// 📌 4. 서버 실행
-// =======================
-app.listen(3000, () => {
-  console.log("서버 실행: http://localhost:3000");
+const PORT = process.env.PORT || 3000; // 포트 설정
+app.listen(PORT, () => {
+  console.log(`서버 실행: http://localhost:${PORT}`);
 });
