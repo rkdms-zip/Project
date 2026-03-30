@@ -58,10 +58,20 @@
             font-size: 14px;
             color: #555;
             cursor: pointer;
+            text-decoration: none;
         }
 
         .link:hover {
             text-decoration: underline;
+        }
+
+        .forgot {
+            display: block;
+            margin-top: 16px;  /* 👈 로그인 버튼과 거리 확보 */
+            font-size: 14px;
+            color: #555;
+            text-decoration: none;
+
         }
 
         .signup {
@@ -71,7 +81,8 @@
         }
         p {
             font-size: 14px;
-            color: #777; /* 👈 라이트 그레이 */
+            color: #777; 
+        
             margin-bottom: 20px;
         }
     </style>
@@ -88,11 +99,12 @@
 
     <button class="login-btn">로그인</button>
 
-    <div class="link">비밀번호를 잊으셨나요?</div>
+    <a href="비밀번호 찾기.html" class="forgot">비밀번호를 잊으셨나요?</a>
+    
 
     <div class="signup">
-        계정이 없으신가요? <span class="link">회원가입</span>
-    </div>
+    계정이 없으신가요? 
+    <a href="회원가입.html" class="link">회원가입</a>
 </div>
 
 </body>
