@@ -7,7 +7,7 @@ url = "https://www.youthcenter.go.kr/go/ythip/getPlcy"
 params = {
     "apiKeyNm": "29b26499-f479-4ff9-ac6a-f3cd799f532c",  # ← 본인 키 넣기
     "pageNum": 1,
-    "pageSize": 50,
+    "pageSize": ,
     "rtnType": "json"
 }
 
