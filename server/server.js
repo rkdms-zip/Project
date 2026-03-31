@@ -13,7 +13,7 @@ app.use(express.json());
 const db = mysql.createConnection({
   host: "localhost",
   user: "root",
-  password: "비밀번호",
+  password: "manager",
   database: "cheongon",
 });
 
