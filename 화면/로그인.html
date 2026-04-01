@@ -94,10 +94,10 @@
     <p>청년 정책을 쉽게 찾고 매칭하세요</p>
     
 
-    <input type="text" placeholder="아이디 입력">
-    <input type="password" placeholder="비밀번호 입력">
+    <input type="text" id="email" placeholder="아이디 입력">
+    <input type="password" id="password" placeholder="비밀번호 입력">
 
-    <button class="login-btn">로그인</button>
+    <button class="login-btn" onclick="login()">로그인</button>
 
     <a href="비밀번호 찾기.html" class="forgot">비밀번호를 잊으셨나요?</a>
     
@@ -107,5 +107,45 @@
     <a href="회원가입.html" class="link">회원가입</a>
 </div>
 
+<script>
+async function login() {
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    try {
+        const response = await fetch("http://localhost:3000/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                email: email,
+                password: password
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            alert("로그인 성공!");
+
+            // 사용자 정보 저장
+            localStorage.setItem("user", JSON.stringify(result.user));
+
+            // 메인 페이지 이동 (원하면 파일명 맞게 수정)
+            window.location.href = "메인화면.html";
+        } else {
+            alert(result.message);
+        }
+
+    } catch (error) {
+        console.error(error);
+        alert("서버 오류");
+    }
+}
+</script>
+
 </body>
+
+
 </html>
