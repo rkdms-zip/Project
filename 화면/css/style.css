@@ -1,0 +1,150 @@
+body {
+    margin: 0;
+    font-family: 'Pretendard', sans-serif;
+    background: #f5f7fb;
+}
+
+.container {
+    max-width: 1000px;
+    margin: 60px auto;
+}
+
+.header {
+    font-size: 28px;
+    font-weight: bold;
+    margin-bottom: 30px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.card {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: 0.2s;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+}
+
+.card-title {
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 10px;
+}
+
+.input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.icon {
+    color: #2f6fed;
+    font-size: 18px;
+}
+
+input, select {
+    border: none;
+    border-bottom: 1px solid #ddd;
+    padding: 5px;
+    font-size: 16px;
+    width: 100%;
+    outline: none;
+}
+
+/* 성별 버튼 */
+.gender-group {
+    display: flex;
+    gap: 10px;
+}
+
+.gender-btn {
+    flex: 1;
+    padding: 12px;
+    text-align: center;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    cursor: pointer;
+}
+
+.gender-btn.active {
+    background: #2f6fed;
+    color: white;
+}
+
+/* 슬라이더 영역 */
+.slider-wrap {
+    position: relative;
+    width: 100%;
+    margin-top: 10px;
+}
+
+/* 말풍선 */
+#ageBubble {
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2f6fed;
+    color: white;
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 13px;
+    pointer-events: none;
+}
+
+/* 말풍선 꼬리 */
+#ageBubble::after {
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 5px;
+    border-style: solid;
+    border-color: #2f6fed transparent transparent transparent;
+}
+
+/* 슬라이드 */
+input[type="range"] {
+    width: 100%;
+    margin-top: 25px;
+    accent-color: #2f6fed;
+    cursor: pointer;
+}
+
+/* 슬라이드 하단 라벨 */
+.slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #888;
+    margin-top: 5px;
+}
+
+/* 버튼 */
+.full {
+    grid-column: span 2;
+}
+
+.submit-btn {
+    width: 100%;
+    padding: 18px;
+    background: #2f6fed;
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.submit-btn:hover {
+    background: #2960cf;
+}

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>조건 설정</title>
+
+<link rel="stylesheet" href="css/style.css">
+
+<!-- 아이콘 -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">조건 설정</div>
+
+    <div class="grid">
+
+        <!-- 연령 -->
+        <div class="card">
+            <div class="card-title">연령</div>
+
+            <!-- 👇 기존 표시 유지 -->
+            <div class="input-row">
+                <i class="fa-solid fa-user icon"></i>
+                <span id="ageValue">29세</span>
+            </div>
+
+            <div class="slider-wrap">
+                <!-- 👇 말풍선 -->
+                <div id="ageBubble">29</div>
+
+                <!-- 슬라이드 -->
+                <input 
+                    type="range" 
+                    id="ageSlider"
+                    min="19" 
+                    max="39" 
+                    value="29"
+                    oninput="updateAge(this.value)"
+                >
+
+                <!-- 하단 라벨 -->
+                <div class="slider-labels">
+                    <span>19</span>
+                    <span>39</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 성별 -->
+        <div class="card">
+            <div class="card-title">성별</div>
+
+            <div class="gender-group">
+                <div class="gender-btn" data-value="남자" onclick="selectGender(this)">남자</div>
+                <div class="gender-btn" data-value="여자" onclick="selectGender(this)">여자</div>
+            </div>
+        </div>
+
+        <!-- 거주지 -->
+        <div class="card">
+            <div class="card-title">거주지</div>
+            <div class="input-row">
+                <i class="fa-solid fa-location-dot icon"></i>
+                <select id="region">
+                    <option>서울특별시</option>
+                    <option>경기도</option>
+                    <option>인천광역시</option>
+                    <option>강원도</option>
+                    <option>충청권</option>
+                    <option>경상권</option>
+                    <option>전라권</option>
+                    <option>제주특별자치도</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 재직 상태 -->
+        <div class="card">
+            <div class="card-title">재직 상태</div>
+            <div class="input-row">
+                <i class="fa-solid fa-briefcase icon"></i>
+                <select id="job">
+                    <option>학생</option>
+                    <option>회사원</option>
+                    <option>공무원</option>
+                    <option>자영업</option>
+                    <option>프리랜서</option>
+                    <option>취업 준비생</option>
+                    <option>무직</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 취약계층 -->
+        <div class="card">
+            <div class="card-title">취약계층 여부</div>
+            <div class="input-row">
+                <i class="fa-solid fa-heart icon"></i>
+                <select id="weak">
+                    <option>해당 없음</option>
+                    <option>기초생활수급자</option>
+                    <option>차상위계층</option>
+                    <option>한부모 가족</option>
+                    <option>다자녀 가구</option>
+                    <option>장애인</option>
+                    <option>국가유공자</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 병역 -->
+        <div class="card">
+            <div class="card-title">병역 상태</div>
+            <div class="input-row">
+                <i class="fa-solid fa-shield-halved icon"></i>
+                <select id="military">
+                    <option>해당 없음</option>
+                    <option>군필</option>
+                    <option>미필</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 버튼 -->
+        <div class="full">
+            <button class="submit-btn" onclick="submitData()">
+                매칭 결과 확인
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+<script src="js/script.js"></script>
+
+</body>
+</html>
