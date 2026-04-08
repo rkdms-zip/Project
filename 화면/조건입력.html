@@ -1,72 +1,49 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<title>조건 설정</title>
-
-<link rel="stylesheet" href="css/style.css">
-
-<!-- 아이콘 -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-
+    <meta charset="UTF-8">
+    <title>청온 - 조건 설정</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
-
 <body>
 
 <div class="container">
-
     <div class="header">조건 설정</div>
 
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+        <div class="progress-text"><span id="progressCount">0</span> / 8 항목 선택됨</div>
+    </div>
+
     <div class="grid">
-
-        <!-- 연령 -->
-        <div class="card">
+        <div class="card" data-step="age">
             <div class="card-title">연령</div>
-
-            <!-- 👇 기존 표시 유지 -->
             <div class="input-row">
                 <i class="fa-solid fa-user icon"></i>
                 <span id="ageValue">29세</span>
             </div>
-
             <div class="slider-wrap">
-                <!-- 👇 말풍선 -->
                 <div id="ageBubble">29</div>
-
-                <!-- 슬라이드 -->
-                <input 
-                    type="range" 
-                    id="ageSlider"
-                    min="19" 
-                    max="39" 
-                    value="29"
-                    oninput="updateAge(this.value)"
-                >
-
-                <!-- 하단 라벨 -->
-                <div class="slider-labels">
-                    <span>19</span>
-                    <span>39</span>
-                </div>
+                <input type="range" id="ageSlider" min="19" max="39" value="29" oninput="updateAge(this.value)">
+                <div class="slider-labels"><span>19</span><span>39</span></div>
             </div>
         </div>
 
-        <!-- 성별 -->
-        <div class="card">
+        <div class="card" data-step="gender">
             <div class="card-title">성별</div>
-
             <div class="gender-group">
                 <div class="gender-btn" data-value="남자" onclick="selectGender(this)">남자</div>
                 <div class="gender-btn" data-value="여자" onclick="selectGender(this)">여자</div>
             </div>
         </div>
 
-        <!-- 거주지 -->
-        <div class="card">
+        <div class="card" data-step="region">
             <div class="card-title">거주지</div>
             <div class="input-row">
                 <i class="fa-solid fa-location-dot icon"></i>
-                <select id="region">
+                <select id="region" onchange="checkProgress()">
+                    <option value="" disabled selected>시/도</option>
                     <option>서울특별시</option>
                     <option>경기도</option>
                     <option>인천광역시</option>
@@ -79,12 +56,12 @@
             </div>
         </div>
 
-        <!-- 재직 상태 -->
-        <div class="card">
+        <div class="card" data-step="job">
             <div class="card-title">재직 상태</div>
             <div class="input-row">
                 <i class="fa-solid fa-briefcase icon"></i>
-                <select id="job">
+                <select id="job" onchange="checkProgress()">
+                    <option value="" disabled selected>재직 상태</option>
                     <option>학생</option>
                     <option>회사원</option>
                     <option>공무원</option>
@@ -96,48 +73,74 @@
             </div>
         </div>
 
-        <!-- 취약계층 -->
-        <div class="card">
+        <div class="card" data-step="family">
+            <div class="card-title">가구 특성</div>
+            <div class="input-row">
+                <i class="fa-solid fa-house-user icon"></i>
+                <select id="family" onchange="checkProgress()">
+                    <option value="" disabled selected>해당 없음</option>
+                    <option>1인 가구</option>
+                    <option>다자녀 가구</option>
+                    <option>한부모 가구</option>
+                    <option>신혼 부부</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card" data-step="weak">
             <div class="card-title">취약계층 여부</div>
             <div class="input-row">
                 <i class="fa-solid fa-heart icon"></i>
-                <select id="weak">
-                    <option>해당 없음</option>
+                <select id="weak" onchange="checkProgress()">
+                    <option value="" disabled selected>해당 없음</option>
                     <option>기초생활수급자</option>
                     <option>차상위계층</option>
-                    <option>한부모 가족</option>
-                    <option>다자녀 가구</option>
                     <option>장애인</option>
                     <option>국가유공자</option>
                 </select>
             </div>
         </div>
 
-        <!-- 병역 -->
-        <div class="card">
+        <div class="card" data-step="military">
             <div class="card-title">병역 상태</div>
             <div class="input-row">
                 <i class="fa-solid fa-shield-halved icon"></i>
-                <select id="military">
-                    <option>해당 없음</option>
+                <select id="military" onchange="checkProgress()">
+                    <option value="" disabled selected>병역 상태</option>
                     <option>군필</option>
                     <option>미필</option>
+                    <option>해당 없음(여성 등)</option>
                 </select>
             </div>
         </div>
 
-        <!-- 버튼 -->
+        <div class="card" data-step="income">
+            <div class="card-title">
+                소득 현황 
+                <button type="button" class="info-btn" onclick="alert('챗봇으로 연결됩니다.')">
+                    <i class="fa-solid fa-circle-info"></i>
+                </button>
+            </div>
+            <div class="input-row">
+                <i class="fa-solid fa-won-sign icon"></i>
+                <select id="income" onchange="checkProgress()">
+                    <option value="" disabled selected>소득 구간 선택</option>
+                    <option>1분위 (하위 10%)</option>
+                    <option>2~5분위</option>
+                    <option>6~8분위</option>
+                    <option>9~10분위 (상위 20%)</option>
+                </select>
+            </div>
+        </div>
+
         <div class="full">
             <button class="submit-btn" onclick="submitData()">
                 매칭 결과 확인
             </button>
         </div>
-
     </div>
-
 </div>
 
 <script src="js/script.js"></script>
-
 </body>
 </html>
