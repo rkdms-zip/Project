@@ -9,12 +9,14 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// DB 연결
+// =======================
+// 📌 DB 연결 (수정 완료)
+// =======================
 const db = mysql.createConnection({
   host: "localhost",
   user: "root",
   password: "manager",
-  database: "cheongon",
+  database: "madang_a", // 🔥 여기 중요
 });
 
 db.connect((err) => {
@@ -25,10 +27,8 @@ db.connect((err) => {
   }
 });
 
-
 // =======================
 // 📌 1. 회원가입
-// POST /signup
 // =======================
 app.post("/signup", async (req, res) => {
   const { email, password, name } = req.body;
@@ -54,10 +54,8 @@ app.post("/signup", async (req, res) => {
   }
 });
 
-
 // =======================
 // 📌 2. 로그인
-// POST /login
 // =======================
 app.post("/login", (req, res) => {
   const { email, password } = req.body;
@@ -82,7 +80,7 @@ app.post("/login", (req, res) => {
     res.json({
       message: "로그인 성공",
       user: {
-        id: user.id,
+        id: user.users_id,
         email: user.email,
         name: user.name,
       },
@@ -90,10 +88,21 @@ app.post("/login", (req, res) => {
   });
 });
 
+// =======================
+// 📌 3. 정책 조회 (DB)
+// =======================
+app.get("/api/policy", (req, res) => {
+  db.query("SELECT * FROM policy", (err, results) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).send("DB 오류");
+    }
+    res.json(results);
+  });
+});
 
 // =======================
-// 📌 3. 정책 조회 (외부 API)
-// GET /policies
+// 📌 4. 외부 API (기존 유지)
 // =======================
 app.get("/policies", async (req, res) => {
   try {
@@ -117,9 +126,8 @@ app.get("/policies", async (req, res) => {
   }
 });
 
-
 // =======================
-// 📌 4. 서버 실행
+// 📌 서버 실행
 // =======================
 app.listen(3000, () => {
   console.log("서버 실행: http://localhost:3000");
