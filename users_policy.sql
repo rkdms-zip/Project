@@ -2925,12 +2925,6 @@ INSERT INTO bookmark (
 -- -----------------------------------------------------
 SELECT * FROM policy;
 select count(*) from policy;
--- 현재 진행중인 정책 
--- -----------------------------------------------------
-SELECT *
-FROM policy
-WHERE start_date <= CURDATE()
-  AND end_date >= CURDATE();
 
 -- -----------------------------------------------------
 -- users 데이터 확인
@@ -2966,3 +2960,202 @@ WHERE
     (min_age IS NULL OR min_age <= 25)
     AND (max_age IS NULL OR max_age >= 25)
     AND (region IS NULL OR region LIKE '%경기도%');
+    
+-- -----------------------------------------------------
+-- policy 테이블 정리
+-- -----------------------------------------------------
+DELETE FROM policy
+WHERE policy_id IN (
+    '20250717005400211333',
+    '20251114005400211891',
+    '20260313005400212148'
+);
+
+-- -----------------------------------------------------
+-- 최대 소득 비어있는 값 넣기
+-- -----------------------------------------------------
+
+-- 청년월세 한시 특별지원
+UPDATE policy
+SET 
+    min_income = 0,
+    max_income = 133.2
+WHERE policy_id = '20250716005400111306';
+
+-- 신축 매입약정형 임대주택 공급
+UPDATE policy
+SET 
+    min_income = 0,
+    max_income = 431.8
+WHERE policy_id = '20250714005400111217';
+
+-- 매곡산업단지 복합개발사업
+UPDATE policy
+SET 
+    min_income = 0,
+    max_income = 431.8
+WHERE policy_id = '20250714005400111218';
+
+-- 청년농촌보금자리 조성사업
+UPDATE policy
+SET 
+    min_income = 0,
+    max_income = 431.8
+WHERE policy_id = '20250716005400211289';
+
+-- 청년근로자 지역정착 행복원룸사업(지역, 최대 소득)
+UPDATE policy
+SET 
+    min_income = 0,
+    max_income = 5000
+WHERE policy_id = '20250901005400211565';
+
+UPDATE policy
+SET region = '경상북도'
+WHERE policy_id = '20250901005400211565';
+
+-- 강진품애(愛) 청년 주거비 지원사업(지역, 최대 소득)
+UPDATE policy
+SET 
+    min_income = 154,
+    max_income = 410
+WHERE policy_id = '20260313005400212139';
+
+UPDATE policy
+SET region = '전라남도 강진군'
+WHERE policy_id = '20260313005400212139';
+
+-- 2026년 군포시 신혼부부 및 청년 전월세 보증금 대출이자 지원
+UPDATE policy
+SET 
+    min_income = 0,
+    max_income = 422
+WHERE policy_id = '20260318005400212197';
+
+-- 2026년 전세보증금반환보증 보증료 지원사업(지역)
+UPDATE policy
+SET region = '경상북도 청송군'
+WHERE policy_id = '20260325005400212269';
+
+-- 2026년 평택시 청년 월세 지원
+UPDATE policy
+SET 
+    min_income = 0,
+    max_income = 307
+WHERE policy_id = '20260326005400212287';
+
+-- -----------------------------------------------------
+-- policy 데이터 현재 진행중인 정책만 확인 
+-- -----------------------------------------------------
+SELECT *
+FROM policy
+WHERE start_date <= CURDATE()
+  AND end_date >= CURDATE();
+
+-- 2026-04-14 추가   
+-- -----------------------------------------------------
+-- email, passward 컬럼 추가
+-- -----------------------------------------------------
+ALTER TABLE users
+ADD COLUMN email VARCHAR(255) NULL,
+ADD COLUMN password VARCHAR(255) NULL,
+ADD COLUMN updated_at DATETIME NULL,
+ADD COLUMN last_login_at DATETIME NULL;  
+-- 현재 상태 확인
+DESC users;
+-- 값 채우기
+SET SQL_SAFE_UPDATES = 0;
+UPDATE users
+SET 
+    email = CONCAT('user', users_id, '@example.com'),
+    password = 'Temp1234!'
+WHERE email IS NULL OR email = '' OR password IS NULL OR password = '';
+SET SQL_SAFE_UPDATES = 1;
+-- NOT NULL 적용
+ALTER TABLE users
+MODIFY COLUMN email VARCHAR(255) NOT NULL,
+MODIFY COLUMN password VARCHAR(255) NOT NULL;
+-- UNIQUE 적용
+ALTER TABLE users
+ADD CONSTRAINT uq_users_email UNIQUE (email);
+
+-- -----------------------------------------------------
+-- 조건 입력 DB 생성 (사용자가 입력한 조건을 따로 저장하는 테이블)
+-- -----------------------------------------------------
+CREATE TABLE user_conditions (
+    condition_id INT NOT NULL AUTO_INCREMENT,
+    users_id INT NOT NULL,
+    age INT NULL,
+    gender VARCHAR(10) NULL,
+    region VARCHAR(100) NULL,
+    employment_status VARCHAR(50) NULL,
+    household_type VARCHAR(50) NULL,
+    vulnerable_status VARCHAR(50) NULL,
+    military_status VARCHAR(50) NULL,
+    income INT NULL,
+    marital_status VARCHAR(20) NULL,
+    education_status VARCHAR(50) NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (condition_id),
+    CONSTRAINT fk_user_conditions_users
+        FOREIGN KEY (users_id)
+        REFERENCES users(users_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+-- 만든거 확인 
+DESC user_conditions;
+-- policy 테이블 세분화 (신청 조건 / 취업 조건 / 특화 대상 / 신청 상태 등 추가)
+ALTER TABLE policy
+ADD COLUMN gender_condition VARCHAR(10) NULL COMMENT 'all / male / female',
+ADD COLUMN employment_condition VARCHAR(50) NULL COMMENT '재직 / 미취업 / 학생 / 무관',
+ADD COLUMN household_condition VARCHAR(50) NULL COMMENT '1인가구 / 다인가구 / 무관',
+ADD COLUMN vulnerable_condition VARCHAR(50) NULL COMMENT '기초생활수급자 / 차상위 / 장애인 / 무관',
+ADD COLUMN military_condition VARCHAR(50) NULL COMMENT '군필 / 미필 / 무관',
+ADD COLUMN target_status VARCHAR(100) NULL COMMENT '신혼부부 / 대학생 / 청년사업자 / 자립준비청년 등',
+ADD COLUMN apply_condition LONGTEXT NULL COMMENT '신청 조건',
+ADD COLUMN region_condition VARCHAR(255) NULL COMMENT '시/도 또는 시/군/구 단위 조건',
+ADD COLUMN income_condition LONGTEXT NULL COMMENT '소득 조건 설명',
+ADD COLUMN special_target LONGTEXT NULL COMMENT '특화 대상',
+ADD COLUMN apply_start_date VARCHAR(20) NULL,
+ADD COLUMN apply_end_date VARCHAR(20) NULL,
+ADD COLUMN apply_status VARCHAR(20) NULL COMMENT '가능 / 마감 / 예정',
+ADD COLUMN benefit_amount VARCHAR(100) NULL COMMENT '최대 월 20만원 등',
+ADD COLUMN application_method LONGTEXT NULL COMMENT '온라인 / 방문 / 우편 등';
+-- 확인 
+DESC policy;
+-- recommendation 테이블 세부 점수 추가
+ALTER TABLE recommendation
+ADD COLUMN rank_no INT NULL COMMENT '추천 순위',
+ADD COLUMN age_score INT NULL,
+ADD COLUMN gender_score INT NULL,
+ADD COLUMN region_score INT NULL,
+ADD COLUMN employment_score INT NULL,
+ADD COLUMN household_score INT NULL,
+ADD COLUMN vulnerable_score INT NULL,
+ADD COLUMN military_score INT NULL,
+ADD COLUMN income_score INT NULL,
+ADD COLUMN detail_reason LONGTEXT NULL COMMENT '왜 이 점수인지 세부 설명';
+-- 확인 
+DESC recommendation;
+-- user_conditions에 테스트 데이터 넣기
+INSERT INTO user_conditions (
+    users_id, age, gender, region, employment_status,
+    household_type, vulnerable_status, military_status, income,
+    marital_status, education_status
+) VALUES
+(1, 25, 'female', '서울', '미취업', '1인가구', '무관', '해당없음', 2800000, '미혼', '대졸'),
+(2, 30, 'male', '경기', '재직', '1인가구', '무관', '군필', 3200000, '미혼', '대졸');
+-- recommendation 테스트 데이터 넣기
+INSERT INTO recommendation (
+    users_id, policy_id, score, match_percent, reason, recommended_at,
+    rank_no, age_score, gender_score, region_score, employment_score,
+    household_score, vulnerable_score, military_score, income_score, detail_reason
+) VALUES
+(1, '20260326005400212287', 92, 92.00, '조건 전반 일치', NOW(),
+ 1, 20, 10, 20, 10, 15, 5, 5, 7,
+ '연령 조건 충족, 지역 일치, 1인가구 조건 적합, 소득 범위 충족');
+ -- 추천 결과 확인
+ SELECT *
+FROM recommendation;
