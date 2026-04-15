@@ -15,7 +15,7 @@ body {
     margin-bottom: 20px;
 }
 
-/* 3) 진행 상태 바 스타일 */
+/* 진행 상태 바 */
 .progress-container {
     background: #e0e6ed;
     height: 12px;
@@ -28,7 +28,7 @@ body {
 .progress-bar {
     background: #2f6fed;
     height: 100%;
-    width: 0%; /* JS로 조절 */
+    width: 0%;
     transition: width 0.4s ease-in-out;
 }
 
@@ -54,34 +54,33 @@ body {
     border: 2px solid transparent;
 }
 
-/* 선택 완료 시 카드 강조(옵션) */
 .card.completed {
     border-color: #e8efff;
 }
 
 .card-title {
-    font-size: 1.25rem;       /* 글자 크기 확대 (기존보다 크게) */
-    font-weight: 700;         /* 글자 두께 아주 진하게 */
-    color: #1a1a1a;           /* 더 깊고 진한 검은색 계열 */
-    margin-bottom: 15px;      /* 아래쪽 입력 요소와의 간격 확보 */
-    display: block;           /* 영역 확실히 확보 */
-    letter-spacing: -0.5px;   /* 가독성을 위해 자간 살짝 조절 */
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #1a1a1a;
+    margin-bottom: 15px;
+    display: block;
+    letter-spacing: -0.5px;
 }
 
-/* 2) 소득 현황 ℹ️ 버튼 */
+/* 인포메이션 버튼 */
 .info-btn {
-    font-size: 1.1rem;     /* 기존보다 살짝 크게 설정 */
+    font-size: 1.15rem;
     margin-left: 5px;
-    vertical-align: middle; /* 텍스트와 정렬 맞춤 */
-    color: #999;           /* 아이콘 색상 (필요시 수정) */
+    vertical-align: middle;
+    color: #ccc;
     background: none;
     border: none;
     cursor: pointer;
-    transition: transform 0.2s;
+    transition: color 0.2s;
 }
 
 .info-btn:hover {
-    color: #666;
+    color: #333;
 }
 
 .input-row {
@@ -95,7 +94,6 @@ body {
     font-size: 18px;
 }
 
-/* 4) 셀렉트 박스 초기 색상 처리 */
 select {
     border: none;
     border-bottom: 1px solid #ddd;
@@ -107,13 +105,9 @@ select {
     color: #333;
 }
 
-select:invalid, select option[value=""] {
-    color: #aaa;
-}
-
 /* 성별 버튼 */
 .gender-group {
-    margin-top: 35px;      /* 위쪽 여백을 추가하여 아래로 내림 */
+    margin-top: 15px;
     display: flex;
     gap: 10px;
 }
@@ -126,6 +120,7 @@ select:invalid, select option[value=""] {
     border: 1px solid #ddd;
     cursor: pointer;
     color: #555;
+    transition: 0.2s;
 }
 
 .gender-btn.active {
@@ -134,7 +129,7 @@ select:invalid, select option[value=""] {
     border-color: #2f6fed;
 }
 
-/* 슬라이더 관련 스타일 (기존 유지) */
+/* 슬라이더 스타일 */
 .slider-wrap { position: relative; width: 100%; margin-top: 10px; }
 #ageBubble {
     position: absolute; top: -5px; left: 50%; transform: translateX(-50%);

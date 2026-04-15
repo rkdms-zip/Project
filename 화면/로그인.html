@@ -35,6 +35,7 @@
             border: 1px solid #ddd;
             border-radius: 5px;
             background: #fafafa;
+            box-sizing: border-box; 
         }
 
         .login-btn {
@@ -70,8 +71,11 @@
             margin-top: 16px;
             font-size: 14px;
             color: #555;
-            text-decoration: underline;
+            text-decoration: none;  /* 기본은 밑줄 제거 */
+        }
 
+        .forgot:hover {
+            text-decoration: underline;  /* 호버 시 밑줄 */
         }
 
         .signup {

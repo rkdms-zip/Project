@@ -14,7 +14,7 @@ const db = mysql.createConnection({
   host: "localhost",
   user: "root",
   password: "manager",
-  database: "madang_a",
+  database: "cheongon",
 });
 
 db.connect((err) => {
@@ -30,7 +30,7 @@ app.post("/signup", async (req, res) => {
   const { email, password, name } = req.body;
 
   if (!email || !password || !name) {
-    return res.status(400).send("값 부족");
+    return res.status(400).send("항목을 전부 입력해주세요. ");
   }
 
   try {
@@ -64,7 +64,7 @@ app.post("/login", async (req, res) => {
     }
 
     if (result.length === 0) {
-      return res.status(400).json({ message: "유저 없음" });
+      return res.status(400).json({ message: "이메일 또는 비밀번호가 올바르지 않습니다. " });
     }
 
     const user = result[0];
@@ -72,7 +72,7 @@ app.post("/login", async (req, res) => {
     const match = await bcrypt.compare(password, user.password);
 
     if (!match) {
-      return res.status(400).json({ message: "비밀번호 틀림" });
+      return res.status(400).json({ message: "이메일 또는 비밀번호가 올바르지 않습니다. " });
     }
 
     res.json({
@@ -93,7 +93,7 @@ app.get("/api/policy", (req, res) => {
   db.query(sql, (err, result) => {
     if (err) {
       console.error("정책 조회 DB 오류:", err);
-      return res.status(500).send("정책 조회 실패");
+      return res.status(500).send("정책 조회에 실패하였습니다. 잠시 후 다시 시도해주세요. ");
     }
     res.json(result);
   });
@@ -117,7 +117,7 @@ app.get("/policies", async (req, res) => {
     res.json(response.data);
   } catch (err) {
     console.error("외부 API 오류:", err);
-    res.status(500).send("외부 API 오류");
+    res.status(500).send("외부 API 오류. 잠시 후 다시 시도해주세요. ");
   }
 });
 
