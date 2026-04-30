@@ -1,32 +1,49 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>청온 - 정책 결과</title>
-    <link rel="stylesheet" href="css/result.css" />
-</head>
 <body>
-    <div class="page">
-        <!-- 상단 헤더 -->
-        <div class="top-bar">
-            <div class="top-title">청년 정책</div>
+  <div class="page">
+    <head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>청온 - 정책 결과</title>
 
-            <div class="sort-area">
-                <label for="sortSelect">정렬</label>
-                <select id="sortSelect">
-                    <option value="score">적합도 순</option>
-                    <option value="name">이름순</option>
-                </select>
-            </div>
-        </div>
+  <link rel="stylesheet" href="style.css" />
+</head>
 
-        <!-- 정책 리스트 -->
-        <div class="policy-list" id="policyList">
-            <!-- JS로 카드가 들어감 -->
-        </div>
-    </div>
+    <section class="hero">
+      <div>
+        <p class="badge">맞춤 추천 결과</p>
+        <h1>대장님에게 맞는<br>정책을 찾았어요</h1>
+        <p class="hero-desc">
+          입력한 조건을 기준으로 적합도가 높은 청년 정책을 정리했어요.
+        </p>
+      </div>
 
-    <script src="js/result.js"></script>
+      <div class="hero-card">
+        <span>추천 정책</span>
+        <strong id="policyCount">0개</strong>
+        <p>적합도 높은 순으로 정렬됨</p>
+      </div>
+    </section>
+
+    <section class="filter-bar">
+      <div>
+        <h2>추천 정책 목록</h2>
+        <p>나와 관련 있는 정책만 보여줌</p>
+      </div>
+
+      <div class="sort-area">
+        <label for="sortSelect">정렬</label>
+        <select id="sortSelect">
+          <option value="score">적합도 순</option>
+          <option value="name">이름순</option>
+          <option value="deadline">마감일 순</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="policy-list" id="policyList">
+      <!-- JS로 카드 들어감 -->
+    </section>
+  </div>
+
+  <script src="js/result.js"></script>
 </body>
-</html>
