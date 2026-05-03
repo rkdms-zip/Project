@@ -1,0 +1,7 @@
+-- cheongon 스키마
+
+host="localhost",
+    user="policy",
+    password="policy",
+    database="cheongon",
+    charset="utf8"
