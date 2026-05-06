@@ -5,21 +5,17 @@ SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
 
 -- -----------------------------------------------------
--- Schema madang_a
+-- Schema cheongon
 -- -----------------------------------------------------
+CREATE SCHEMA IF NOT EXISTS `cheongon` DEFAULT CHARACTER SET utf8mb4 ;
+USE `cheongon` ;
 
 -- -----------------------------------------------------
--- Schema madang_a
+-- Table `cheongon`.`users`
 -- -----------------------------------------------------
-CREATE SCHEMA IF NOT EXISTS `madang_a` DEFAULT CHARACTER SET utf8mb4 ;
-USE `madang_a` ;
+DROP TABLE IF EXISTS `cheongon`.`users` ;
 
--- -----------------------------------------------------
--- Table `madang_a`.`users`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `madang_a`.`users` ;
-
-CREATE TABLE IF NOT EXISTS `madang_a`.`users` (
+CREATE TABLE IF NOT EXISTS `cheongon`.`users` (
   `users_id` INT NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(45) NULL,
   `age` INT NULL,
@@ -36,11 +32,11 @@ ENGINE = InnoDB;
 
 
 -- -----------------------------------------------------
--- Table `madang_a`.`policy`
+-- Table `cheongon`.`policy`
 -- -----------------------------------------------------
-DROP TABLE IF EXISTS `madang_a`.`policy` ;
+DROP TABLE IF EXISTS `cheongon`.`policy` ;
 
-CREATE TABLE IF NOT EXISTS `madang_a`.`policy` (
+CREATE TABLE IF NOT EXISTS `cheongon`.`policy` (
   `policy_id` VARCHAR(45) NOT NULL,
   `policy_name` VARCHAR(255) NULL,
   `category` VARCHAR(45) NULL,
@@ -67,11 +63,11 @@ MODIFY COLUMN zip_code TEXT;
 
 
 -- -----------------------------------------------------
--- Table `madang_a`.`recommendation`
+-- Table `cheongon`.`recommendation`
 -- -----------------------------------------------------
-DROP TABLE IF EXISTS `madang_a`.`recommendation` ;
+DROP TABLE IF EXISTS `cheongon`.`recommendation` ;
 
-CREATE TABLE IF NOT EXISTS `madang_a`.`recommendation` (
+CREATE TABLE IF NOT EXISTS `cheongon`.`recommendation` (
   `rec_id` INT NOT NULL AUTO_INCREMENT,
   `users_id` INT NOT NULL,
   `policy_id` VARCHAR(45) NOT NULL,
@@ -84,23 +80,23 @@ CREATE TABLE IF NOT EXISTS `madang_a`.`recommendation` (
   INDEX `fk_recommendation_policy1_idx` (`policy_id` ASC) VISIBLE,
   CONSTRAINT `fk_recommendation_user1`
     FOREIGN KEY (`users_id`)
-    REFERENCES `madang_a`.`users` (`users_id`)
+    REFERENCES `cheongon`.`users` (`users_id`)
     ON DELETE NO ACTION
     ON UPDATE NO ACTION,
   CONSTRAINT `fk_recommendation_policy1`
     FOREIGN KEY (`policy_id`)
-    REFERENCES `madang_a`.`policy` (`policy_id`)
+    REFERENCES `cheongon`.`policy` (`policy_id`)
     ON DELETE NO ACTION
     ON UPDATE NO ACTION)
 ENGINE = InnoDB;
 
 
 -- -----------------------------------------------------
--- Table `madang_a`.`bookmark`
+-- Table `cheongon`.`bookmark`
 -- -----------------------------------------------------
-DROP TABLE IF EXISTS `madang_a`.`bookmark` ;
+DROP TABLE IF EXISTS `cheongon`.`bookmark` ;
 
-CREATE TABLE IF NOT EXISTS `madang_a`.`bookmark` (
+CREATE TABLE IF NOT EXISTS `cheongon`.`bookmark` (
   `bookmark_id` INT NOT NULL AUTO_INCREMENT,
   `users_id` INT NOT NULL,
   `policy_id` VARCHAR(45) NOT NULL,
@@ -111,12 +107,12 @@ CREATE TABLE IF NOT EXISTS `madang_a`.`bookmark` (
   UNIQUE INDEX `uq_bookmark_user_policy` (`users_id` ASC, `policy_id` ASC) VISIBLE,
   CONSTRAINT `fk_bookmark_user1`
     FOREIGN KEY (`users_id`)
-    REFERENCES `madang_a`.`users` (`users_id`)
+    REFERENCES `cheongon`.`users` (`users_id`)
     ON DELETE NO ACTION
     ON UPDATE NO ACTION,
   CONSTRAINT `fk_bookmark_policy1`
     FOREIGN KEY (`policy_id`)
-    REFERENCES `madang_a`.`policy` (`policy_id`)
+    REFERENCES `cheongon`.`policy` (`policy_id`)
     ON DELETE NO ACTION
     ON UPDATE NO ACTION)
 ENGINE = InnoDB;
@@ -126,10 +122,10 @@ SET SQL_MODE=@OLD_SQL_MODE;
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
 
+USE cheongon;
 -- -----------------------------------------------------
 -- insert policy
 -- -----------------------------------------------------
-
 INSERT IGNORE INTO policy (
     policy_id, policy_name, category, category_main, category_sub,
     description, support_content, min_age, max_age, min_income, max_income,
@@ -2972,6 +2968,210 @@ WHERE policy_id IN (
 );
 
 -- -----------------------------------------------------
+-- housing_policy 테이블 생성 
+-- -----------------------------------------------------
+CREATE TABLE housing_policy (
+    housing_id INT AUTO_INCREMENT PRIMARY KEY,
+    policy_id VARCHAR(45),  
+    housing_type VARCHAR(50),
+    rent_support INT,
+    deposit_support INT,
+    house_ownership VARCHAR(20),
+    FOREIGN KEY (policy_id) REFERENCES policy(policy_id)
+);
+
+-- -----------------------------------------------------
+-- housing_policy 진행중인 주거정책 필터
+-- -----------------------------------------------------
+INSERT INTO housing_policy (policy_id, housing_type, house_ownership)
+SELECT 
+    p.policy_id,
+    CASE 
+        WHEN p.description LIKE '%월세%' THEN '월세'
+        WHEN p.description LIKE '%전세%' OR p.description LIKE '%보증금%' THEN '전세'
+        WHEN p.description LIKE '%임대%' THEN '임대'
+        WHEN p.description LIKE '%주택%' OR p.description LIKE '%거주%' THEN '주택'
+        WHEN p.description LIKE '%원룸%' THEN '월세'
+        ELSE '기타'
+    END,
+    '무주택'
+FROM policy p
+LEFT JOIN housing_policy h ON p.policy_id = h.policy_id
+WHERE h.policy_id IS NULL
+
+AND (
+    p.description LIKE '%주거%'
+    OR p.description LIKE '%월세%'
+    OR p.description LIKE '%전세%'
+    OR p.description LIKE '%임대%'
+    OR p.description LIKE '%주택%'
+    OR p.description LIKE '%원룸%'
+    OR p.description LIKE '%거주%'
+    OR p.description LIKE '%보증금%'
+)
+
+AND NOT (
+    p.policy_name LIKE '%소상공인%'
+    OR p.policy_name LIKE '%점포%'
+    OR p.policy_name LIKE '%창업%'
+)
+
+AND (
+    CASE 
+        WHEN p.start_date REGEXP '^[0-9]{8}$' 
+            THEN STR_TO_DATE(p.start_date, '%Y%m%d')
+        WHEN p.start_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+            THEN STR_TO_DATE(p.start_date, '%Y-%m-%d')
+    END
+) <= CURDATE()
+
+AND (
+    CASE 
+        WHEN p.end_date REGEXP '^[0-9]{8}$' 
+            THEN STR_TO_DATE(p.end_date, '%Y%m%d')
+        WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+            THEN STR_TO_DATE(p.end_date, '%Y-%m-%d')
+        ELSE '9999-12-31'
+    END
+) >= CURDATE();
+
+-- -----------------------------------------------------
+-- housing_policy 주거정책 필터 결과 학인
+-- -----------------------------------------------------
+SELECT *
+FROM policy p
+JOIN housing_policy h ON p.policy_id = h.policy_id;
+
+-- -----------------------------------------------------
+-- housing_policy 주거정책 필터 결과 수
+-- -----------------------------------------------------
+SELECT COUNT(*) FROM housing_policy;
+
+-- -----------------------------------------------------
+-- housing_policy 주거정책 필터 결과 삭제
+-- -----------------------------------------------------
+TRUNCATE TABLE housing_policy;
+
+DROP TABLE housing_policy;
+
+-- -----------------------------------------------------
+-- users 조건에 맞는 policy 확인 + 진행중인 조건만
+-- -----------------------------------------------------
+SELECT 
+    p.policy_id,
+    p.policy_name,
+    p.min_age,
+    p.max_age,
+    p.min_income,
+    p.max_income,
+    p.region,
+    h.housing_type
+FROM policy p
+JOIN housing_policy h ON p.policy_id = h.policy_id
+WHERE
+    -- 나이 조건
+    (p.min_age IS NULL OR p.min_age <= 25)
+    AND (p.max_age IS NULL OR p.max_age >= 25)
+
+    -- 지역 조건 (NULL 제외)
+    AND p.region LIKE '%경기도%'
+
+    -- 🔥 진행중 정책 조건 (핵심)
+    AND (
+        CASE 
+            WHEN p.start_date REGEXP '^[0-9]{8}$' 
+                THEN STR_TO_DATE(p.start_date, '%Y%m%d')
+            WHEN p.start_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.start_date, '%Y-%m-%d')
+        END
+    ) <= CURDATE()
+
+    AND (
+        CASE 
+            WHEN p.end_date REGEXP '^[0-9]{8}$' 
+                THEN STR_TO_DATE(p.end_date, '%Y%m%d')
+            WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.end_date, '%Y-%m-%d')
+            ELSE '9999-12-31'
+        END
+    ) >= CURDATE();
+    
+-- -----------------------------------------------------
+-- users 조건에 맞는 정책 점수로 매칭
+-- -----------------------------------------------------
+    SELECT 
+    p.policy_id,
+    p.policy_name,
+    p.region,
+    p.min_age,
+    p.max_age,
+    p.min_income,
+    p.max_income,
+    h.housing_type,
+
+    (
+        -- 나이 점수
+        (CASE 
+            WHEN (p.min_age IS NULL OR p.min_age <= 18)
+             AND (p.max_age IS NULL OR p.max_age >= 18)
+            THEN 1 ELSE 0 END)
+
+        +
+
+        -- 소득 점수
+        (CASE 
+            WHEN (p.min_income IS NULL OR p.min_income <= 3000)
+             AND (p.max_income IS NULL OR p.max_income >= 3000)
+            THEN 1 ELSE 0 END)
+
+        +
+
+        -- 주거 유형 점수
+        (CASE 
+            WHEN h.housing_type = '월세' THEN 1 
+            ELSE 0 
+        END)
+
+    ) AS score
+
+FROM policy p
+JOIN housing_policy h ON p.policy_id = h.policy_id
+
+WHERE
+    -- 지역은 필수 조건 (NULL 제외)
+    p.region LIKE '%울산%'
+
+    -- 진행중 정책만
+    AND (
+        CASE 
+            WHEN p.start_date REGEXP '^[0-9]{8}$' 
+                THEN STR_TO_DATE(p.start_date, '%Y%m%d')
+            WHEN p.start_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.start_date, '%Y-%m-%d')
+        END
+    ) <= CURDATE()
+
+    AND (
+        CASE 
+            WHEN p.end_date REGEXP '^[0-9]{8}$' 
+                THEN STR_TO_DATE(p.end_date, '%Y%m%d')
+            WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.end_date, '%Y-%m-%d')
+            ELSE '9999-12-31'
+        END
+    ) >= CURDATE()
+
+ORDER BY score DESC
+LIMIT 10;
+
+
+-- -----------------------------------------------------
+-- policy 테이블에 support_type 추가
+-- -----------------------------------------------------
+ALTER TABLE policy
+ADD COLUMN support_type VARCHAR(20);
+
+-- -----------------------------------------------------
 -- 최대 소득 비어있는 값 넣기
 -- -----------------------------------------------------
 
@@ -3159,3 +3359,471 @@ INSERT INTO recommendation (
  -- 추천 결과 확인
  SELECT *
 FROM recommendation;
+
+-- -----------------------------------------------------
+-- users 테이블에서 로그인 정보를 제외한 나머지 컬럼 삭제
+-- -----------------------------------------------------
+ALTER TABLE users
+DROP COLUMN age,
+DROP COLUMN gender,
+DROP COLUMN region,
+DROP COLUMN income,
+DROP COLUMN employment_status,
+DROP COLUMN military,
+DROP COLUMN education_status,
+DROP COLUMN marital_status;
+-- 확인
+DESC users;
+DESC user_conditions;
+
+-- -----------------------------------------------------
+-- 점수 매칭 + 거주지,나이 불일치 >> 0점
+-- -----------------------------------------------------
+SELECT 
+    p.policy_id,
+    p.policy_name,
+    p.region,
+    p.min_age,
+    p.max_age,
+    p.min_income,
+    p.max_income,
+    h.housing_type,
+
+    CASE
+        -- 거주지 불일치하면 0점
+        WHEN p.region NOT LIKE '%울산%' THEN 0
+
+        -- 나이 불일치하면 0점
+        WHEN (p.min_age IS NOT NULL AND 18 < p.min_age)
+          OR (p.max_age IS NOT NULL AND 18 > p.max_age)
+        THEN 0
+
+        -- 둘 다 통과하면 기존 점수 계산
+        ELSE
+        (
+            -- 나이 점수
+            (CASE 
+                WHEN (p.min_age IS NULL OR p.min_age <= 18)
+                 AND (p.max_age IS NULL OR p.max_age >= 18)
+                THEN 1 ELSE 0 END)
+
+            +
+
+            -- 소득 점수
+            (CASE 
+                WHEN (p.min_income IS NULL OR p.min_income <= 3000)
+                 AND (p.max_income IS NULL OR p.max_income >= 3000)
+                THEN 1 ELSE 0 END)
+
+            +
+
+            -- 주거 유형 점수
+            (CASE 
+                WHEN h.housing_type = '월세' THEN 1
+                ELSE 0
+            END)
+        )
+    END AS score
+
+FROM policy p
+JOIN housing_policy h ON p.policy_id = h.policy_id
+
+WHERE
+    -- 진행중 정책만
+    (
+        CASE 
+            WHEN p.start_date REGEXP '^[0-9]{8}$' 
+                THEN STR_TO_DATE(p.start_date, '%Y%m%d')
+            WHEN p.start_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.start_date, '%Y-%m-%d')
+        END
+    ) <= CURDATE()
+
+    AND (
+        CASE 
+            WHEN p.end_date REGEXP '^[0-9]{8}$' 
+                THEN STR_TO_DATE(p.end_date, '%Y%m%d')
+            WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.end_date, '%Y-%m-%d')
+            ELSE '9999-12-31'
+        END
+    ) >= CURDATE()
+
+ORDER BY score DESC
+LIMIT 10;
+
+-- -----------------------------------------------------
+-- 결과 30초 후 삭제
+-- -----------------------------------------------------
+CREATE EVENT auto_delete_recommendation
+ON SCHEDULE EVERY 30 SECOND
+DO
+DELETE FROM recommendation
+WHERE recommended_at < NOW() - INTERVAL 30 SECOND;
+
+-- 추천 결과 다시 확인
+SELECT *
+FROM recommendation;
+
+-- 댓글 테이블
+CREATE TABLE policy_comment (
+    comment_id INT AUTO_INCREMENT PRIMARY KEY,
+    policy_id VARCHAR(45),
+    users_id INT,
+    comment_text TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 댓글 저장
+INSERT INTO policy_comment(policy_id, users_id, comment_text)
+VALUES
+('20250716005400111306', 1, '정보가 좋아요'),
+('20250716005400111306', 2, '정보가 만족스러워요');
+
+-- 넣은 댓글 보기
+SELECT comment_id, users_id, comment_text, created_at
+FROM policy_comment
+WHERE policy_id = '20250716005400111306';
+
+-- `housing_policy`칼럼을 'policy' 테이블에 추가
+ALTER TABLE policy
+ADD COLUMN housing_type VARCHAR(50),
+ADD COLUMN rent_support INT,
+ADD COLUMN deposit_support INT,
+ADD COLUMN house_ownership VARCHAR(20);
+
+-- 기존 데이터 옮기기
+UPDATE policy p
+JOIN housing_policy h ON p.policy_id = h.policy_id
+SET
+    p.housing_type = h.housing_type,
+    p.rent_support = h.rent_support,
+    p.deposit_support = h.deposit_support,
+    p.house_ownership = h.house_ownership;
+
+-- -----------------------------------------------------
+-- 진행중인 주거정책 필터
+-- -----------------------------------------------------
+UPDATE policy p
+SET
+    p.housing_type = CASE 
+        WHEN p.description LIKE '%월세%' THEN '월세'
+        WHEN p.description LIKE '%전세%' OR p.description LIKE '%보증금%' THEN '전세'
+        WHEN p.description LIKE '%임대%' THEN '임대'
+        WHEN p.description LIKE '%주택%' OR p.description LIKE '%거주%' THEN '주택'
+        WHEN p.description LIKE '%원룸%' THEN '월세'
+        ELSE '기타'
+    END,
+
+    p.house_ownership = '무주택'
+
+WHERE
+
+(
+    p.description LIKE '%주거%'
+    OR p.description LIKE '%월세%'
+    OR p.description LIKE '%전세%'
+    OR p.description LIKE '%임대%'
+    OR p.description LIKE '%주택%'
+    OR p.description LIKE '%원룸%'
+    OR p.description LIKE '%거주%'
+    OR p.description LIKE '%보증금%'
+)
+
+AND NOT (
+    p.policy_name LIKE '%소상공인%'
+    OR p.policy_name LIKE '%점포%'
+    OR p.policy_name LIKE '%창업%'
+)
+
+AND (
+    CASE 
+        WHEN p.start_date REGEXP '^[0-9]{8}$'
+            THEN STR_TO_DATE(p.start_date, '%Y%m%d')
+        WHEN p.start_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+            THEN STR_TO_DATE(p.start_date, '%Y-%m-%d')
+    END
+) <= CURDATE()
+
+AND (
+    CASE
+        WHEN p.end_date REGEXP '^[0-9]{8}$'
+            THEN STR_TO_DATE(p.end_date, '%Y%m%d')
+        WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+            THEN STR_TO_DATE(p.end_date, '%Y-%m-%d')
+        ELSE '9999-12-31'
+    END
+) >= CURDATE();
+
+-- 위 실행 막히면 실행(KEY 컬럼(보통 PK) 조건 없이 대량 UPDATE 하려고 해서 차단)
+SET SQL_SAFE_UPDATES = 0;
+-- 결과 확인 했으면 실행
+SET SQL_SAFE_UPDATES = 1;
+
+-- -----------------------------------------------------
+-- 현재 주거정책 필터 결과 학인************
+-- -----------------------------------------------------
+SELECT *
+FROM policy
+WHERE housing_type IS NOT NULL;
+
+-- -----------------------------------------------------
+-- 현재 주거정책 필터 결과 수
+-- -----------------------------------------------------
+SELECT COUNT(*) AS housing_policy_count
+FROM policy
+WHERE housing_type IS NOT NULL;
+
+-- -----------------------------------------------------
+-- users 조건에 맞는 policy 확인 + 진행중인 조건만
+-- -----------------------------------------------------
+SELECT 
+    p.policy_id,
+    p.policy_name,
+    p.min_age,
+    p.max_age,
+    p.min_income,
+    p.max_income,
+    p.region,
+    p.housing_type
+FROM policy p
+WHERE
+    -- 나이 조건
+    (p.min_age IS NULL OR p.min_age <= 25)
+    AND (p.max_age IS NULL OR p.max_age >= 25)
+
+    -- 지역 조건
+    AND p.region LIKE '%경기도%'
+
+    -- 주거정책만
+    AND p.housing_type IS NOT NULL
+
+    -- 진행중 정책 조건
+    AND (
+        CASE 
+            WHEN p.start_date REGEXP '^[0-9]{8}$' 
+                THEN STR_TO_DATE(p.start_date, '%Y%m%d')
+            WHEN p.start_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.start_date, '%Y-%m-%d')
+        END
+    ) <= CURDATE()
+
+    AND (
+        CASE 
+            WHEN p.end_date REGEXP '^[0-9]{8}$' 
+                THEN STR_TO_DATE(p.end_date, '%Y%m%d')
+            WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.end_date, '%Y-%m-%d')
+            ELSE '9999-12-31'
+        END
+    ) >= CURDATE();
+
+-- -----------------------------------------------------
+-- users 조건에 맞는 정책 점수로 매칭
+-- -----------------------------------------------------
+    SELECT 
+    p.policy_id,
+    p.policy_name,
+    p.region,
+    p.min_age,
+    p.max_age,
+    p.min_income,
+    p.max_income,
+    p.housing_type,
+
+    (
+        -- 나이 점수
+        (CASE 
+            WHEN (p.min_age IS NULL OR p.min_age <= 18)
+             AND (p.max_age IS NULL OR p.max_age >= 18)
+            THEN 1 ELSE 0 END)
+
+        +
+
+        -- 소득 점수
+        (CASE 
+            WHEN (p.min_income IS NULL OR p.min_income <= 3000)
+             AND (p.max_income IS NULL OR p.max_income >= 3000)
+            THEN 1 ELSE 0 END)
+
+        +
+
+        -- 주거 유형 점수
+        (CASE 
+            WHEN p.housing_type = '월세' THEN 1
+            ELSE 0
+        END)
+
+    ) AS score
+
+FROM policy p
+
+WHERE
+    -- 지역 필수
+    p.region LIKE '%울산%'
+
+    -- 주거정책만
+    AND p.housing_type IS NOT NULL
+
+    -- 진행중 정책만
+    AND (
+        CASE 
+            WHEN p.start_date REGEXP '^[0-9]{8}$'
+                THEN STR_TO_DATE(p.start_date, '%Y%m%d')
+            WHEN p.start_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.start_date, '%Y-%m-%d')
+        END
+    ) <= CURDATE()
+
+    AND (
+        CASE
+            WHEN p.end_date REGEXP '^[0-9]{8}$'
+                THEN STR_TO_DATE(p.end_date, '%Y%m%d')
+            WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.end_date, '%Y-%m-%d')
+            ELSE '9999-12-31'
+        END
+    ) >= CURDATE()
+
+ORDER BY score DESC
+LIMIT 10;
+
+-- 점수 매칭 + 거주지,나이 불일치 >> 0점
+SELECT 
+    p.policy_id,
+    p.policy_name,
+    p.region,
+    p.min_age,
+    p.max_age,
+    p.min_income,
+    p.max_income,
+    p.housing_type,
+
+    CASE
+        -- 거주지 불일치 → 0점
+        WHEN p.region NOT LIKE '%울산%' THEN 0
+
+        -- 나이 불일치 → 0점
+        WHEN (p.min_age IS NOT NULL AND 18 < p.min_age)
+          OR (p.max_age IS NOT NULL AND 18 > p.max_age)
+        THEN 0
+
+        -- 조건 통과 시 점수 계산
+        ELSE
+        (
+            -- 나이 점수
+            (CASE 
+                WHEN (p.min_age IS NULL OR p.min_age <= 18)
+                 AND (p.max_age IS NULL OR p.max_age >= 18)
+                THEN 1 ELSE 0 END)
+
+            +
+
+            -- 소득 점수
+            (CASE 
+                WHEN (p.min_income IS NULL OR p.min_income <= 3000)
+                 AND (p.max_income IS NULL OR p.max_income >= 3000)
+                THEN 1 ELSE 0 END)
+
+            +
+
+            -- 주거 유형 점수
+            (CASE 
+                WHEN p.housing_type = '월세' THEN 1
+                ELSE 0
+            END)
+        )
+    END AS score
+
+FROM policy p
+
+WHERE
+    -- 주거정책만
+    p.housing_type IS NOT NULL
+
+    -- 진행중 정책만
+    AND (
+        CASE 
+            WHEN p.start_date REGEXP '^[0-9]{8}$'
+                THEN STR_TO_DATE(p.start_date, '%Y%m%d')
+            WHEN p.start_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.start_date, '%Y-%m-%d')
+        END
+    ) <= CURDATE()
+
+    AND (
+        CASE
+            WHEN p.end_date REGEXP '^[0-9]{8}$'
+                THEN STR_TO_DATE(p.end_date, '%Y%m%d')
+            WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.end_date, '%Y-%m-%d')
+            ELSE '9999-12-31'
+        END
+    ) >= CURDATE()
+
+ORDER BY score DESC
+LIMIT 10;
+
+-- -----------------------------------------------------
+-- housing_policy 테이블 삭제 
+-- -----------------------------------------------------
+DROP TABLE housing_policy;
+
+-- -----------------------------------------------------
+-- 좋아요, 싫어요 버튼 테이블 생성
+-- -----------------------------------------------------
+
+CREATE TABLE policy_reaction (
+    reaction_id INT AUTO_INCREMENT PRIMARY KEY,
+    policy_id VARCHAR(45),
+    users_id INT,
+    reaction ENUM('like', 'dislike'),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE KEY unique_user_policy (users_id, policy_id)
+);
+
+-- 좋아요, 싫어요 test 데이터
+INSERT IGNORE INTO policy_reaction (policy_id, users_id, reaction)
+VALUES
+('20250716005400111306', 1, 'like'),
+('20250716005400111306', 2, 'like'),
+('20250716005400111306', 3, 'dislike'),
+('20250716005400111306', 4, 'like');
+-- 좋아요, 싫어요 데이터 확인
+SELECT
+    policy_id,
+    SUM(CASE WHEN reaction = 'like' THEN 1 ELSE 0 END) AS likes,
+    SUM(CASE WHEN reaction = 'dislike' THEN 1 ELSE 0 END) AS dislikes
+FROM policy_reaction
+GROUP BY policy_id;
+
+-- 리액션 테이블에 댓글 칼럼 추가
+ALTER TABLE policy_reaction
+ADD COLUMN comment_text TEXT;
+
+-- coment 테이블 데이터를 reaction 테이블에 옮김
+UPDATE policy_reaction pr
+JOIN policy_comment pc
+ON pr.policy_id = pc.policy_id
+AND pr.users_id = pc.users_id
+SET pr.comment_text = pc.comment_text;
+
+-- 확인
+SELECT *
+FROM policy_reaction
+WHERE comment_text IS NOT NULL;
+
+-- 댓글 테이블 삭제
+DROP TABLE policy_comment;
+
+-- users_id, policy_id 외래키로 추가
+ALTER TABLE policy_reaction
+ADD CONSTRAINT fk_reaction_user
+FOREIGN KEY (users_id)
+REFERENCES users(users_id),
+
+ADD CONSTRAINT fk_reaction_policy
+FOREIGN KEY (policy_id)
+REFERENCES policy(policy_id);
+
