@@ -134,7 +134,7 @@ async function login() {
             alert("로그인 성공!");
 
             // 사용자 정보 저장
-            localStorage.setItem("user", JSON.stringify(result.user));
+            localStorage.setItem("loginUser", JSON.stringify(result.user));
 
             // 메인 페이지 이동 (원하면 파일명 맞게 수정)
             window.location.href = "메인화면.html";

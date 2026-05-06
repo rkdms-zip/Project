@@ -3052,7 +3052,7 @@ SELECT COUNT(*) FROM housing_policy;
 -- -----------------------------------------------------
 TRUNCATE TABLE housing_policy;
 
-DROP TABLE housing_policy;
+-- DROP TABLE housing_policy;
 
 -- -----------------------------------------------------
 -- users 조건에 맞는 policy 확인 + 진행중인 조건만
@@ -3504,6 +3504,10 @@ SET
 -- -----------------------------------------------------
 -- 진행중인 주거정책 필터
 -- -----------------------------------------------------
+
+SET SQL_SAFE_UPDATES = 0;
+
+
 UPDATE policy p
 SET
     p.housing_type = CASE 
@@ -3767,7 +3771,7 @@ LIMIT 10;
 -- -----------------------------------------------------
 -- housing_policy 테이블 삭제 
 -- -----------------------------------------------------
-DROP TABLE housing_policy;
+-- DROP TABLE housing_policy;
 
 -- -----------------------------------------------------
 -- 좋아요, 싫어요 버튼 테이블 생성
@@ -3826,4 +3830,7 @@ REFERENCES users(users_id),
 ADD CONSTRAINT fk_reaction_policy
 FOREIGN KEY (policy_id)
 REFERENCES policy(policy_id);
+
+DROP TABLE housing_policy;
+
 

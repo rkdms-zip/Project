@@ -6,8 +6,8 @@ import mysql.connector
 conn = mysql.connector.connect(
     host="localhost",
     user="root",
-    password="네비밀번호",
-    database="madang_a"
+    password="manager",
+    database="cheongon"
 )
 cursor = conn.cursor(dictionary=True)
 
@@ -21,10 +21,8 @@ target_user_id = 1
 # ---------------------------
 cursor.execute("""
     SELECT *
-    FROM user_conditions
+    FROM users
     WHERE users_id = %s
-    ORDER BY condition_id DESC
-    LIMIT 1
 """, (target_user_id,))
 user = cursor.fetchone()
 
