@@ -115,3 +115,42 @@ window.onload = function() {
     updateAge(document.getElementById("ageSlider").value);
     checkProgress();
 };
+
+/* 캘린더 시작*/
+
+document.addEventListener('DOMContentLoaded', function() {
+    // 캘린더 뷰 탭 전환 로직
+    const tabs = document.querySelectorAll('.view-tabs button');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            // 모든 탭에서 'active' 클래스 제거
+            tabs.forEach(btn => btn.classList.remove('active'));
+            // 클릭된 탭에 'active' 클래스 추가
+            tab.classList.add('active');
+
+            const viewMode = tab.textContent;
+            if(viewMode === '월간') {
+                // 월간 뷰 로직 (현재 기본)
+            } else if(viewMode === '주간') {
+                // 주간 뷰 처리
+            } else if(viewMode === '목록') {
+                // 목록 뷰 처리
+            }
+        });
+    });
+
+    // 오늘 버튼 및 이전/다음 버튼 이벤트 예시
+    document.querySelector('.btn-today').addEventListener('click', () => {
+        alert('오늘 날짜로 이동합니다.');
+    });
+
+    document.querySelector('.nav-arrows .arrow-btn:first-child').addEventListener('click', () => {
+        alert('이전 달로 이동합니다.');
+    });
+
+    document.querySelector('.nav-arrows .arrow-btn:last-child').addEventListener('click', () => {
+        alert('다음 달로 이동합니다.');
+    });
+});
+/* 캘린더 끝 */
