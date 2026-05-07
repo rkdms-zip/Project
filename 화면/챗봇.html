@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>청온 - 청냥이 챗봇</title>
+    <style>
+        :root {
+            --main-color: #2960cf; /* 청온 브랜드 컬러 */
+            --bg-chat: #f0f2f5;
+            --white: #ffffff;
+            --bubble-user: #2960cf;
+            --bubble-ai: #ffffff;
+            --text-main: #333;
+        }
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: var(--bg-chat);
+            margin: 0; padding: 0;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 450px;
+            height: 85vh;
+            background: var(--white);
+            display: flex; flex-direction: column;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: var(--main-color);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex; flex-direction: column;
+            gap: 15px;
+            background-color: var(--bg-chat);
+        }
+
+        /* --- 메시지 레이아웃 (AI) --- */
+        .message.ai {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        /* 이미지 이름 chat.png, 클래스 chat-img 적용 */
+        .chat-img {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%; 
+            object-fit: cover;  
+            background-color: #fff;
+            flex-shrink: 0;     
+            border: 1px solid #ddd;
+        }
+
+        .ai-content { display: flex; flex-direction: column; }
+        .bot-name { font-size: 0.85rem; color: #555; margin-bottom: 5px; font-weight: 600; }
+
+        .bubble {
+            max-width: 280px;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .ai .bubble {
+            background-color: var(--white);
+            color: var(--text-main);
+            border-top-left-radius: 2px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        /* --- 메시지 레이아웃 (사용자) --- */
+        .message.user { align-self: flex-end; }
+        .user .bubble {
+            background-color: var(--bubble-user);
+            color: white;
+            border-top-right-radius: 2px;
+        }
+
+        /* 입력창 영역 */
+        .chat-input-area {
+            padding: 15px;
+            background: white;
+            display: flex; gap: 10px;
+            border-top: 1px solid #eee;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+        }
+
+        .chat-input:focus { border-color: var(--main-color); }
+
+        .send-btn {
+            background: var(--main-color);
+            color: white;
+            border: none;
+            width: 45px; height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex; justify-content: center; align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">청온 정책 챗봇 🐾</div>
+
+    <div class="chat-messages" id="chatWindow">
+        <!-- 첫 인사 -->
+        <div class="message ai">
+            <img src="img/chat.png" alt="청냥이 아이콘" class="chat-img">
+            <div class="ai-content">
+                <span class="bot-name">청냥이</span>
+                <div class="bubble">
+                    안녕! 나는 청온의 도우미 청냥이야. 🐾<br>
+                    청년 정책에 대해 궁금한 점이 있으면 물어봐줘!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-input-area">
+        <input type="text" id="userInput" class="chat-input" placeholder="메시지를 입력하세요..." onkeypress="if(event.keyCode==13) sendMessage()">
+        <button class="send-btn" onclick="sendMessage()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        </button>
+    </div>
+</div>
+
+<script>
+    async function sendMessage() {
+        const input = document.getElementById('userInput');
+        const chatWindow = document.getElementById('chatWindow');
+
+        if (input.value.trim() === "") return;
+
+        // 1. 사용자 메시지 화면에 추가
+        const userText = input.value;
+        const userMsg = document.createElement('div');
+        userMsg.className = 'message user';
+        userMsg.innerHTML = `<div class="bubble">${userText}</div>`;
+        chatWindow.appendChild(userMsg);
+        
+        input.value = "";
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+
+        try {
+            // 2. 실행 중인 노드 서버(chat.js)로 메시지 전송
+            const response = await fetch('http://localhost:3000/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: userText })
+            });
+            
+            const data = await response.json();
+            
+            // 3. 서버로부터 받은 AI 응답 화면에 추가
+            addBotMessage(data.reply); 
+        } catch (error) {
+            addBotMessage("현재 서버와 연결할 수 없습니다. chat.js가 실행 중인지 확인해 주세요.");
+        }
+    }
+
+    function addBotMessage(text) {
+        const chatWindow = document.getElementById('chatWindow');
+        const aiMsg = document.createElement('div');
+        aiMsg.className = 'message ai';
+        aiMsg.innerHTML = `
+            <img src="img/chat.png" alt="청냥이 아이콘" class="chat-img">
+            <div class="ai-content">
+                <span class="bot-name">청냥이</span>
+                <div class="bubble">${text}</div>
+            </div>
+        `;
+        chatWindow.appendChild(aiMsg);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+</script>
+
+</body>
+</html>
