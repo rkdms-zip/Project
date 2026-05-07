@@ -2,166 +2,278 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <title>청온 회원가입</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>청온 - 주거정책 상세정보</title>
     <style>
+        :root {
+            --main-color: #2960cf;
+            --bg-body: #f8f9fa;
+            --white: #ffffff;
+            --text-main: #222;
+            --text-sub: #666;
+            --border-light: #e9ecef;
+            --accent-bg: #f1f4fb;
+        }
+
         body {
-            background-color: lightgray;
-            font-family: Arial, sans-serif;
+            font-family: 'Pretendard', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0; padding: 0; line-height: 1.6;
+        }
+
+        .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+
+        /* --- 정책 요약 카드 --- */
+        .summary-card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+            border-top: 6px solid var(--main-color);
+        }
+
+        .policy-tag { color: var(--main-color); font-weight: 700; font-size: 1rem; margin-bottom: 10px; display: block; }
+        .policy-title { font-size: 2rem; margin: 0 0 20px 0; letter-spacing: -0.5px; color: #1a1a1a; }
+
+        .quick-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            background: var(--accent-bg);
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        .info-item .label { display: block; color: var(--text-sub); font-size: 0.9rem; margin-bottom: 5px; }
+        .info-item .value { font-weight: 700; color: var(--main-color); font-size: 1.1rem; }
+
+        /* --- 상세 정보 섹션 --- */
+        .detail-section {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+
+        .section-header {
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin-bottom: 25px;
+            padding-left: 15px;
+            border-left: 5px solid var(--main-color);
+        }
+
+        .info-grid { width: 100%; border-collapse: collapse; }
+        .info-grid th {
+            width: 20%;
+            text-align: left;
+            padding: 20px;
+            background: #fdfdfd;
+            border-bottom: 1px solid var(--border-light);
+            color: #444;
+            vertical-align: top;
+        }
+        .info-grid td {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-light);
+            color: #333;
+            white-space: pre-line; /* 줄바꿈 허용 */
+        }
+
+        /* --- 반응 버튼 --- */
+        .reaction-bar {
             display: flex;
             justify-content: center;
-            align-items: center;
-            height: 100vh;
+            gap: 15px;
+            margin: 30px 0;
         }
-
-        .container {
-            width: 350px;
-            height: 420px;
+        .btn-reaction {
+            border: 1px solid #ddd;
             background: white;
-            border: 1px solid #ddd;
+            padding: 10px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+        .btn-reaction:hover { background: var(--accent-bg); border-color: var(--main-color); }
+        .btn-reaction.active { background: var(--main-color); color: white; border-color: var(--main-color); }
+
+        /* --- 댓글 섹션 --- */
+        .comment-card {
+            background: var(--white);
+            border-radius: 16px;
             padding: 40px;
-            text-align: center;
-            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
         }
 
-        h1 {
-            font-size: 28px;
-            margin-bottom: 20px;
+        .comment-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 30px;
+            background: #f9f9f9;
+            padding: 25px;
+            border-radius: 12px;
         }
 
-        p {
-            font-size: 14px;
-            color: #777;
-            margin-bottom: 20px;
-        }
-
-        input {
-            width: 100%;
-            padding: 10px;
-            margin: 6px 0;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            background: #fafafa;
-            box-sizing: border-box; 
-
-        }
-
-        .signup-btn {
-            width: 100%;
-            padding: 10px;
-            margin-top: 10px;
-            background: #2f6fed;
+        .comment-top-row { display: flex; gap: 10px; }
+        .input-nick { width: 180px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
+        .input-text { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
+        .input-nick:focus, .input-text:focus { border-color: var(--main-color); }
+        
+        .btn-submit {
+            background: var(--main-color);
             color: white;
             border: none;
-            border-radius: 5px;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
             font-weight: bold;
-            cursor: pointer;
+            font-size: 1rem;
         }
 
-        .signup-btn:hover {
-            background: #2960cf;
+        .comment-list { list-style: none; padding: 0; }
+        .comment-item {
+            padding: 20px 0;
+            border-bottom: 1px solid #eee;
         }
+        .comment-nick { font-weight: 800; display: block; margin-bottom: 8px; color: var(--main-color); }
+        .comment-content { font-size: 1rem; color: #444; }
 
-        .login-link {
-            margin-top: 20px;
-            border-top: 1px solid #ddd;
-            padding-top: 15px;
-            font-size: 14px;
-        }
-
-        .login-link span {
-            color: #4a90e2;
-            cursor: pointer;
-        }
-
-        .login-link span:hover {
-            text-decoration: none;
+        @media (max-width: 768px) {
+            .info-grid th, .info-grid td { display: block; width: 100%; border: none; }
+            .info-grid th { padding-bottom: 5px; background: none; color: var(--main-color); }
+            .comment-top-row { flex-direction: column; }
+            .input-nick { width: 100%; }
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>청온</h1>
-    <p>청년 정책을 쉽게 찾고 매칭하세요</p>
+    <!-- 정책 요약 카드 -->
+    <section class="summary-card">
+        <span class="policy-tag">청년정책 > 주거지원</span>
+        <h1 class="policy-title">청년 월세 특별지원 (2차)</h1>
+        
+        <div class="quick-info">
+            <div class="info-item">
+                <span class="label">정책 번호</span>
+                <span class="value">HOU-2026-0508</span>
+            </div>
+            <div class="info-item">
+                <span class="label">신청 기간</span>
+                <span class="value">2026.02.26 ~ 2027.02.25</span>
+            </div>
+            <div class="info-item">
+                <span class="label">지원 혜택</span>
+                <span class="value">월 최대 20만원 (12회)</span>
+            </div>
+        </div>
+    </section>
 
-    <input type="text" id="name" placeholder="이름">
-    <input type="password" id="password" placeholder="비밀번호">
-    <input type="password" placeholder="비밀번호 확인">
-    <input type="email" id="email" placeholder="이메일">
+    <!-- 상세 정보 카드 -->
+    <section class="detail-section">
+        <div class="section-header">정책 상세 내용</div>
+        <table class="info-grid">
+            <tr>
+                <th>정책 요약</th>
+                <td>경제적 어려움을 겪는 저소득 청년들의 주거비 부담을 덜어주기 위해 부모와 별도 거주하는 무주택 청년에게 월세를 한시적으로 지원하는 사업입니다.</td>
+            </tr>
+            <tr>
+                <th>지원 날짜</th>
+                <td><strong>신청기간:</strong> 1년간 수시 신청 가능
+                    <strong>지원기간:</strong> 방학 및 이사 기간 포함 최대 12개월</td>
+            </tr>
+            <tr>
+                <th>신청 자격</th>
+                <td>- 만 19세 ~ 34세 이하 부모님과 따로 사는 무주택 청년
+                    - 보증금 5천만원 이하 및 월세 70만원 이하 거주자
+                    - (청년가구) 중위소득 60% 이하 & 자산 1.22억원 이하</td>
+            </tr>
+            <tr>
+                <th>학력/취업 상태</th>
+                <td>제한 없음 (대학생, 직장인, 취준생 모두 신청 가능)</td>
+            </tr>
+            <tr>
+                <th>제출 서류</th>
+                <td>1. 월세지원 신청서 (홈페이지 다운로드)
+                    2. 임대차계약서 사본
+                    3. 월세 이체 확인 서류 (최근 3개월)
+                    4. 통장 사본 및 가족관계증명서</td>
+            </tr>
+            <tr>
+                <th>신청 방법</th>
+                <td>- 온라인: '복지로' 홈페이지 혹은 마이홈 포털
+                    - 오프라인: 거주지 관할 읍·면·동 행정복지센터 방문</td>
+            </tr>
+        </table>
 
-    <button class="signup-btn" onclick="signup()">회원가입</button>
+        <!-- 좋아요/싫어요 -->
+        <div class="reaction-bar">
+            <button class="btn-reaction" onclick="this.classList.toggle('active')">
+                <span>👍</span> 도움이 돼요 <strong>156</strong>
+            </button>
+            <button class="btn-reaction" onclick="this.classList.toggle('active')">
+                <span>👎</span> 아쉬워요 <strong>12</strong>
+            </button>
+        </div>
+    </section>
 
-    <div class="login-link">
-    계정이 있으신가요? 
-    <a href="로그인.html" class="link">로그인</a>
-    </div>
+    <!-- 댓글 카드 -->
+    <section class="comment-card">
+        <div class="section-header">정책 Q&A 및 소통</div>
+        
+        <div class="comment-form">
+            <div class="comment-top-row">
+                <input type="text" id="nickInput" class="input-nick" placeholder="사용자 닉네임">
+                <input type="text" id="commentInput" class="input-text" placeholder="궁금한 점이나 실제 후기를 남겨주세요.">
+            </div>
+            <button class="btn-submit" onclick="addComment()">댓글 등록하기</button>
+        </div>
+
+        <ul class="comment-list" id="commentList">
+            <li class="comment-item">
+                <span class="comment-nick">자취생A</span>
+                <span class="comment-content">반전세 거주자인데 보증금이 조금 넘어서 신청 못 할까요? ㅠㅠ 자세한 기준이 궁금합니다.</span>
+            </li>
+            <li class="comment-item">
+                <span class="comment-nick">행복주택</span>
+                <span class="comment-content">저 지난달에 신청했는데 서류 검토 꽤 꼼꼼하게 하더라구요. 미리 가족관계증명서 상세로 떼어두세요!</span>
+            </li>
+        </ul>
+    </section>
 </div>
 
-
 <script>
-async function signup() {
-    const name = document.getElementById("name").value;
-    const email = document.getElementById("email").value;
-    const password = document.getElementById("password").value;
+    function addComment() {
+        const nick = document.getElementById('nickInput');
+        const text = document.getElementById('commentInput');
+        const list = document.getElementById('commentList');
 
-    // 간단한 입력 체크
-    if (!name || !email || !password) {
-        alert("모든 값을 입력해주세요!");
-        return;
-    }
-
-    try {
-        const response = await fetch("http://localhost:3000/signup", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                name: name,
-                email: email,
-                password: password
-            })
-        });
-
-        const result = await response.text();
-
-        if (response.ok) {
-            alert("회원가입 성공!");
-
-            // 로그인 페이지로 이동
-            window.location.href = "로그인.html";
-        } else {
-            alert(result);
+        if(!nick.value || !text.value) {
+            alert("닉네임과 내용을 모두 입력해주세요!");
+            return;
         }
 
-    } catch (error) {
-        console.error(error);
-        alert("서버 오류");
+        const li = document.createElement('li');
+        li.className = 'comment-item';
+        li.innerHTML = `
+            <span class="comment-nick">${nick.value}</span>
+            <span class="comment-content">${text.value}</span>
+        `;
+
+        list.prepend(li);
+        nick.value = "";
+        text.value = "";
     }
-}
 </script>
-
-<style>
-    /* 하단 링크 영역 스타일 */
-    .login-link {
-        margin-top: 20px;
-        border-top: 1px solid #ddd;
-        padding-top: 15px;
-        font-size: 14px;
-        color: #555;
-    }
-
-    /* 링크 기본 상태: 회색, 밑줄 없음 */
-    .login-link .link {
-        color: #555;
-        text-decoration: none;
-    }
-
-    /* 호버 상태: 밑줄 생김 */
-    .login-link .link:hover {
-        text-decoration: underline;
-    }
-</style>
 
 </body>
 </html>
