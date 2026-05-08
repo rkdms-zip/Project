@@ -80,7 +80,7 @@
             padding: 20px;
             border-bottom: 1px solid var(--border-light);
             color: #333;
-            white-space: pre-line; /* 줄바꿈 허용 */
+            white-space: pre-line;
         }
 
         /* --- 반응 버튼 --- */
@@ -122,10 +122,8 @@
             border-radius: 12px;
         }
 
-        .comment-top-row { display: flex; gap: 10px; }
-        .input-nick { width: 180px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
-        .input-text { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
-        .input-nick:focus, .input-text:focus { border-color: var(--main-color); }
+        .input-text { padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
+        .input-text:focus { border-color: var(--main-color); }
         
         .btn-submit {
             background: var(--main-color);
@@ -139,139 +137,148 @@
         }
 
         .comment-list { list-style: none; padding: 0; }
-        .comment-item {
-            padding: 20px 0;
-            border-bottom: 1px solid #eee;
-        }
+        .comment-item { padding: 20px 0; border-bottom: 1px solid #eee; }
         .comment-nick { font-weight: 800; display: block; margin-bottom: 8px; color: var(--main-color); }
         .comment-content { font-size: 1rem; color: #444; }
 
         @media (max-width: 768px) {
             .info-grid th, .info-grid td { display: block; width: 100%; border: none; }
             .info-grid th { padding-bottom: 5px; background: none; color: var(--main-color); }
-            .comment-top-row { flex-direction: column; }
-            .input-nick { width: 100%; }
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <!-- 정책 요약 카드 -->
     <section class="summary-card">
         <span class="policy-tag">청년정책 > 주거지원</span>
-        <h1 class="policy-title">청년 월세 특별지원 (2차)</h1>
+        <h1 class="policy-title" id="policyTitle">로딩 중...</h1>
         
         <div class="quick-info">
             <div class="info-item">
                 <span class="label">정책 번호</span>
-                <span class="value">HOU-2026-0508</span>
+                <span class="value" id="policyNum">-</span>
             </div>
             <div class="info-item">
                 <span class="label">신청 기간</span>
-                <span class="value">2026.02.26 ~ 2027.02.25</span>
+                <span class="value" id="applyPeriod">-</span>
             </div>
             <div class="info-item">
                 <span class="label">지원 혜택</span>
-                <span class="value">월 최대 20만원 (12회)</span>
+                <span class="value" id="benefitInfo">-</span>
             </div>
         </div>
     </section>
 
-    <!-- 상세 정보 카드 -->
     <section class="detail-section">
         <div class="section-header">정책 상세 내용</div>
         <table class="info-grid">
             <tr>
                 <th>정책 요약</th>
-                <td>경제적 어려움을 겪는 저소득 청년들의 주거비 부담을 덜어주기 위해 부모와 별도 거주하는 무주택 청년에게 월세를 한시적으로 지원하는 사업입니다.</td>
-            </tr>
-            <tr>
-                <th>지원 날짜</th>
-                <td><strong>신청기간:</strong> 1년간 수시 신청 가능
-                    <strong>지원기간:</strong> 방학 및 이사 기간 포함 최대 12개월</td>
+                <td id="policySummary">-</td>
             </tr>
             <tr>
                 <th>신청 자격</th>
-                <td>- 만 19세 ~ 34세 이하 부모님과 따로 사는 무주택 청년
-                    - 보증금 5천만원 이하 및 월세 70만원 이하 거주자
-                    - (청년가구) 중위소득 60% 이하 & 자산 1.22억원 이하</td>
+                <td id="policyTarget">-</td>
             </tr>
-            <tr>
-                <th>학력/취업 상태</th>
-                <td>제한 없음 (대학생, 직장인, 취준생 모두 신청 가능)</td>
-            </tr>
-            <tr>
-                <th>제출 서류</th>
-                <td>1. 월세지원 신청서 (홈페이지 다운로드)
-                    2. 임대차계약서 사본
-                    3. 월세 이체 확인 서류 (최근 3개월)
-                    4. 통장 사본 및 가족관계증명서</td>
-            </tr>
-            <tr>
-                <th>신청 방법</th>
-                <td>- 온라인: '복지로' 홈페이지 혹은 마이홈 포털
-                    - 오프라인: 거주지 관할 읍·면·동 행정복지센터 방문</td>
-            </tr>
-        </table>
+            </table>
 
-        <!-- 좋아요/싫어요 -->
         <div class="reaction-bar">
-            <button class="btn-reaction" onclick="this.classList.toggle('active')">
-                <span>👍</span> 도움이 돼요 <strong>156</strong>
+            <button class="btn-reaction" onclick="sendReaction('like')">
+                <span>👍</span> 도움이 돼요 <strong id="likeCount">0</strong>
             </button>
-            <button class="btn-reaction" onclick="this.classList.toggle('active')">
-                <span>👎</span> 아쉬워요 <strong>12</strong>
+            <button class="btn-reaction" onclick="sendReaction('dislike')">
+                <span>👎</span> 아쉬워요 <strong id="dislikeCount">0</strong>
             </button>
         </div>
     </section>
 
-    <!-- 댓글 카드 -->
     <section class="comment-card">
         <div class="section-header">정책 Q&A 및 소통</div>
         
         <div class="comment-form">
-            <div class="comment-top-row">
-                <input type="text" id="nickInput" class="input-nick" placeholder="사용자 닉네임">
-                <input type="text" id="commentInput" class="input-text" placeholder="궁금한 점이나 실제 후기를 남겨주세요.">
-            </div>
+            <input type="text" id="commentInput" class="input-text" placeholder="궁금한 점이나 실제 후기를 남겨주세요.">
             <button class="btn-submit" onclick="addComment()">댓글 등록하기</button>
         </div>
 
         <ul class="comment-list" id="commentList">
-            <li class="comment-item">
-                <span class="comment-nick">자취생A</span>
-                <span class="comment-content">반전세 거주자인데 보증금이 조금 넘어서 신청 못 할까요? ㅠㅠ 자세한 기준이 궁금합니다.</span>
-            </li>
-            <li class="comment-item">
-                <span class="comment-nick">행복주택</span>
-                <span class="comment-content">저 지난달에 신청했는데 서류 검토 꽤 꼼꼼하게 하더라구요. 미리 가족관계증명서 상세로 떼어두세요!</span>
-            </li>
-        </ul>
+            </ul>
     </section>
 </div>
 
 <script>
-    function addComment() {
-        const nick = document.getElementById('nickInput');
-        const text = document.getElementById('commentInput');
-        const list = document.getElementById('commentList');
+    // 1. 설정 정보 (테스트 ID)
+    const POLICY_ID = '20250716005400111306'; // [cite: 1, 18]
+    const USER_ID = 1; // 실제 환경에선 세션/로그인 정보 사용
 
-        if(!nick.value || !text.value) {
-            alert("닉네임과 내용을 모두 입력해주세요!");
-            return;
+    // 2. 페이지 로드 시 DB 데이터 가져오기
+    window.onload = () => loadPageData();
+
+    async function loadPageData() {
+        try {
+            // 서버 API 호출 (상세정보 + 리액션 + 댓글 통합)
+            const response = await fetch(`/api/policy/${POLICY_ID}`);
+            const data = await response.json();
+
+            // (1) 정책 텍스트 업데이트
+            if (data.policy) {
+                document.getElementById('policyTitle').innerText = data.policy.title;
+                document.getElementById('policyNum').innerText = POLICY_ID;
+                document.getElementById('applyPeriod').innerText = data.policy.period;
+                document.getElementById('benefitInfo').innerText = data.policy.benefit;
+                document.getElementById('policySummary').innerText = data.policy.summary;
+                document.getElementById('policyTarget').innerText = data.policy.target;
+            }
+
+            // (2) 좋아요/싫어요 카운트 업데이트 [cite: 4]
+            document.getElementById('likeCount').innerText = data.stats.likes || 0;
+            document.getElementById('dislikeCount').innerText = data.stats.dislikes || 0;
+
+            // (3) 댓글 목록 렌더링 [cite: 19]
+            const list = document.getElementById('commentList');
+            list.innerHTML = data.comments.map(c => `
+                <li class="comment-item">
+                    <span class="comment-nick">${c.nick}</span>
+                    <span class="comment-content">${c.comment_text}</span>
+                </li>
+            `).join('');
+
+        } catch (error) {
+            console.error("데이터 로딩 실패:", error);
         }
+    }
 
-        const li = document.createElement('li');
-        li.className = 'comment-item';
-        li.innerHTML = `
-            <span class="comment-nick">${nick.value}</span>
-            <span class="comment-content">${text.value}</span>
-        `;
+    // 3. 좋아요/싫어요 전송 [cite: 1]
+    async function sendReaction(type) {
+        await fetch('/api/reaction', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                policy_id: POLICY_ID,
+                users_id: USER_ID,
+                reaction: type
+            })
+        });
+        loadPageData(); // 변경된 카운트 반영을 위해 새로고침
+    }
 
-        list.prepend(li);
-        nick.value = "";
-        text.value = "";
+    // 4. 댓글 등록 전송 [cite: 5, 18]
+    async function addComment() {
+        const input = document.getElementById('commentInput');
+        if (!input.value) return alert("내용을 입력해달라냥!");
+
+        await fetch('/api/reaction', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                policy_id: POLICY_ID,
+                users_id: USER_ID,
+                comment_text: input.value
+            })
+        });
+
+        input.value = "";
+        loadPageData(); // 댓글 목록 갱신
     }
 </script>
 
