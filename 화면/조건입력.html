@@ -164,41 +164,6 @@
 
 <script 
 src="js/script.js">
-
-async function submitData() {
-  const data = {
-    user_id: 1, // 일단 테스트용. 나중에 로그인한 user_id로 바꿀 거임
-    age: document.getElementById("ageSlider").value,
-    gender: selectedGender,
-    region: document.getElementById("region").options[document.getElementById("region").selectedIndex].text,
-    employment_status: document.getElementById("job").value,
-    household_type: document.getElementById("family").value,
-    vulnerable_status: document.getElementById("weak").value,
-    military_status: document.getElementById("military").value,
-    income: document.getElementById("income").value,
-    marital_status: null,
-    education_status: null
-  };
-
-  console.log("보낼 데이터:", data);
-
-  const response = await fetch("http://localhost:3000/api/user-conditions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(data)
-  });
-
-  const result = await response.json();
-  console.log("서버 응답:", result);
-
-  alert(result.message);
-
-  if (response.ok) {
-    location.href = "result.html";
-  }
-}
 </script>
 </body>
 </html>

@@ -160,12 +160,11 @@ async function submitData() {
             return;
         }
 
-        alert("조건 저장 성공");
         window.location.href = "조건매칭.html";
 
     } catch (error) {
         console.error("연결 오류:", error);
-        alert("서버 연결 실패. node server.js 켜져 있는지 확인해줘!");
+        alert("서버 연결 실패. 잠시 후 다시 시도해주세요. ");
     }
 }
 

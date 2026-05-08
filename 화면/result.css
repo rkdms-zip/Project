@@ -10,10 +10,81 @@ body {
   color: #172033;
 }
 
-.page {
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #e8edf7;
+}
+
+.header-inner {
+  width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 18px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 26px;
+  font-weight: 900;
+  color: #2f6fed;
+  cursor: pointer;
+}
+
+.logo-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2f6fed, #8eb4ff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.nav a {
+  text-decoration: none;
+  color: #566174;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.nav a:hover {
+  color: #2f6fed;
+}
+
+.login-btn {
+  border: none;
+  background: #2f6fed;
+  color: white;
+  padding: 11px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(47, 111, 237, 0.22);
+  cursor: pointer;
+}
+
+.page {
+  max-width: 1180px;
+  margin: 40px auto;
+  padding: 0 24px;
 }
 
 .header {

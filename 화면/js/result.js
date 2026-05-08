@@ -53,6 +53,38 @@ function renderPolicies(data) {
   });
 }
 
+// 추천 정책 저장
+async function saveRecommendations(recommendations) {
+  const loginUser = JSON.parse(localStorage.getItem("loginUser"));
+
+  if (!loginUser) return;
+
+  try {
+    const response = await fetch("http://localhost:3000/api/recommendations/save", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        users_id: loginUser.id,
+        recommendations: recommendations
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      console.error("추천 정책 저장 실패:", result);
+      return;
+    }
+
+    console.log("추천 정책 저장 성공:", result);
+
+  } catch (error) {
+    console.error("추천 정책 저장 연결 오류:", error);
+  }
+}
+
 // 정렬
 function handleSort() {
   const type = sortSelect.value;
@@ -86,7 +118,12 @@ async function loadRecommendedPolicies() {
     }
 
     currentPolicies = result;
+
+    // 화면에 출력
     handleSort();
+
+    // 마이페이지에서 볼 수 있게 recommendation 테이블에 저장
+    await saveRecommendations(result);
 
   } catch (error) {
     console.error("추천 정책 연결 오류:", error);
@@ -99,3 +136,13 @@ if (sortSelect) {
 }
 
 loadRecommendedPolicies();
+
+function logout() {
+    // 로그인 정보 삭제
+    localStorage.removeItem("loginUser");
+
+    alert("로그아웃 되었습니다.");
+
+    // 메인 홈으로 이동
+    window.location.href = "메인화면.html";
+}

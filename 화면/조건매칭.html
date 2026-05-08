@@ -1,6 +1,6 @@
-<body>
-  <div class="page">
-    <head>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>청온 - 정책 결과</title>
@@ -8,6 +8,23 @@
   <link rel="stylesheet" href="result.css" />
 </head>
 
+<body>
+  <header class="header">
+  <div class="header-inner">
+    <div class="logo" onclick="location.href='메인화면.html'">
+      <span class="logo-mark">청</span>
+      <span>청온</span>
+    </div>
+
+    <nav class="nav">
+      <a href="조건입려.html">조건 입력</a>
+      <a href="마이페이지.html">마이페이지</a>
+      <button class="login-btn" onclick="logout()">로그아웃</button>
+    </nav>
+  </div>
+</header>
+
+  <div class="page">
     <section class="hero">
       <div>
         <p class="badge">맞춤 추천 결과</p>
@@ -46,3 +63,4 @@
 
   <script src="js/result.js"></script>
 </body>
+</html>
