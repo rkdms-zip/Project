@@ -157,9 +157,9 @@ app.get("/api/policy/:policy_id", (req, res) => {
         benefit: policy.support_content || "-",
         summary: policy.description || "-",
         target: `
-지역: ${policy.region || "-"}
-카테고리: ${policy.category || "-"}
-기관: ${policy.organization || "-"}
+        지역: ${policy.region || "-"}
+        카테고리: ${policy.category || "-"}
+        기관: ${policy.organization || "-"}
         `,
       },
 
