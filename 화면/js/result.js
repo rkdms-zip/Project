@@ -1,8 +1,29 @@
 let currentPolicies = [];
+let favoritePolicies = [];
 
 const policyList = document.getElementById("policyList");
 const sortSelect = document.getElementById("sortSelect");
 const policyCount = document.getElementById("policyCount");
+
+// 관심 정책 목록 불러오기
+async function loadFavoritePolicies() {
+  const loginUser = JSON.parse(localStorage.getItem("loginUser"));
+
+  if (!loginUser) return;
+
+  try {
+    const response = await fetch(
+      `http://localhost:3000/api/bookmark/${loginUser.id}`
+    );
+
+    favoritePolicies = await response.json();
+
+    console.log("관심 정책 목록:", favoritePolicies);
+  } catch (error) {
+    console.error("관심 정책 불러오기 오류:", error);
+    favoritePolicies = [];
+  }
+}
 
 // 정책 카드 렌더링
 function renderPolicies(data) {
@@ -22,84 +43,119 @@ function renderPolicies(data) {
     card.className = "policy-card";
     card.style.cursor = "pointer";
 
+    const policyId = policy.policy_id || policy.id;
+
+    // 이미 관심 정책에 들어가 있는지 확인
+    const alreadyBookmarked = favoritePolicies.some((item) => {
+      return Number(item.policy_id || item.id) === Number(policyId);
+    });
+
     // 상세정보 이동
     card.addEventListener("click", () => {
-      window.location.href = `상세정보.html?id=${policy.id}`;
+      window.location.href = `상세정보.html?id=${policyId}`;
     });
 
     card.innerHTML = `
-  <button class="bookmark-btn" type="button">
-    <img src="img/하트2.png" class="bookmark-icon" alt="북마크">
-  </button>
+      <button class="bookmark-btn" type="button">
+        <img 
+          src="${alreadyBookmarked ? "img/하트.png" : "img/하트2.png"}" 
+          class="bookmark-icon" 
+          alt="북마크"
+        >
+      </button>
 
-  <div class="policy-content">
-    <div class="policy-top">
-      <span class="category">${policy.category || "정책"}</span>
-      <span class="deadline">${policy.deadlineText || "상시"}</span>
-    </div>
+      <div class="policy-content">
+        <div class="policy-top">
+          <span class="category">${policy.category || "정책"}</span>
+          <span class="deadline">${policy.deadlineText || "상시"}</span>
+        </div>
 
-    <h3>${policy.title || "정책명 없음"}</h3>
+        <h3>${policy.title || policy.policy_name || "정책명 없음"}</h3>
 
-    <p>${policy.description || "정책 설명이 없습니다."}</p>
+        <p>${policy.description || "정책 설명이 없습니다."}</p>
 
-    <div class="tag-row">
-      <span>${policy.region || "지역 정보 없음"}</span>
-      <span>${policy.category || "정책"}</span>
-      <span>추천</span>
-    </div>
-  </div>
+        <div class="tag-row">
+          <span>${policy.region || "지역 정보 없음"}</span>
+          <span>${policy.category || policy.category_main || "정책"}</span>
+          <span>추천</span>
+        </div>
+      </div>
 
-  <div class="score-box">
-    <div class="score">${policy.score || 0}점</div>
-  </div>
-`;
+      <div class="score-box">
+        <div class="score">${parseInt(policy.score || policy.match_percent || 0)}점</div>
+      </div>
+    `;
 
     const bookmarkBtn = card.querySelector(".bookmark-btn");
     const bookmarkIcon = card.querySelector(".bookmark-icon");
 
-    let isBookmarked = false;
-
     bookmarkBtn.addEventListener("click", async (event) => {
-  event.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
 
-  const loginUser = JSON.parse(localStorage.getItem("loginUser"));
+      const loginUser = JSON.parse(localStorage.getItem("loginUser"));
 
-  if (!loginUser) {
-    alert("로그인 후 이용해주세요.");
-    window.location.href = "로그인.html";
-    return;
-  }
+      if (!loginUser) {
+        alert("로그인 후 이용해주세요.");
+        window.location.href = "로그인.html";
+        return;
+      }
 
-  isBookmarked = !isBookmarked;
+      const isBookmarked = bookmarkIcon.src.includes("하트.png");
 
-  if (isBookmarked) {
-    bookmarkIcon.src = "img/하트.png";
+      try {
+        // 빈 하트면 관심 정책 추가
+        if (!isBookmarked) {
+          bookmarkIcon.src = "img/하트.png";
 
-    await fetch("http://localhost:3000/api/bookmark", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        users_id: loginUser.id,
-        policy_id: policy.id,
-      }),
+          const response = await fetch("http://localhost:3000/api/bookmark", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              users_id: loginUser.id,
+              policy_id: policyId,
+            }),
+          });
+
+          if (!response.ok) {
+            bookmarkIcon.src = "img/하트2.png";
+            alert("관심 정책 추가 실패");
+            return;
+          }
+
+          await loadFavoritePolicies();
+        }
+
+        // 빨간 하트면 관심 정책 삭제
+        else {
+          bookmarkIcon.src = "img/하트2.png";
+
+          const response = await fetch("http://localhost:3000/api/bookmark", {
+            method: "DELETE",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              users_id: loginUser.id,
+              policy_id: policyId,
+            }),
+          });
+
+          if (!response.ok) {
+            bookmarkIcon.src = "img/하트.png";
+            alert("관심 정책 삭제 실패");
+            return;
+          }
+
+          await loadFavoritePolicies();
+        }
+      } catch (error) {
+        console.error("북마크 오류:", error);
+        alert("서버 연결 실패");
+      }
     });
-  } else {
-    bookmarkIcon.src = "img/하트2.png";
-
-    await fetch("http://localhost:3000/api/bookmark", {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        users_id: loginUser.id,
-        policy_id: policy.id,
-      }),
-    });
-  }
-});
 
     policyList.appendChild(card);
   });
@@ -143,11 +199,14 @@ function handleSort() {
 
   currentPolicies.sort((a, b) => {
     if (type === "score") {
-      return (b.score || 0) - (a.score || 0);
+      return (b.score || b.match_percent || 0) - (a.score || a.match_percent || 0);
     }
 
     if (type === "name") {
-      return (a.title || "").localeCompare(b.title || "", "ko");
+      return (a.title || a.policy_name || "").localeCompare(
+        b.title || b.policy_name || "",
+        "ko"
+      );
     }
 
     if (type === "deadline") {
@@ -174,7 +233,13 @@ async function loadRecommendedPolicies() {
   }
 
   try {
-    const response = await fetch(`http://localhost:3000/api/recommendations/${loginUser.id}`);
+    // 먼저 관심 정책 불러오기
+    await loadFavoritePolicies();
+
+    const response = await fetch(
+      `http://localhost:3000/api/recommendations/${loginUser.id}`
+    );
+
     const result = await response.json();
 
     if (!response.ok) {

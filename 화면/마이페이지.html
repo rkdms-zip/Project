@@ -11,7 +11,6 @@
 <body>
   <div class="page">
 
-
     <header class="header">
       <div class="header-inner">
 
@@ -30,37 +29,9 @@
       </div>
     </header>
 
-
     <main class="mypage">
 
-
-      <section class="summary-grid">
-
-        <div class="summary-card">
-          <span>추천 정책</span>
-          <strong id="recommendedCount">0개</strong>
-        </div>
-
-        <div class="summary-card">
-          <span>관심 정책</span>
-          <strong id="favoriteCount">0개</strong>
-        </div>
-
-        <div class="summary-card warning">
-          <span>리마인더</span>
-          <strong id="reminderCount">0개</strong>
-        </div>
-
-        <div class="summary-card">
-          <span>캘린더 등록</span>
-          <strong id="calendarCount">0개</strong>
-        </div>
-
-      </section>
-
-
       <section class="mypage-layout">
-
 
         <aside class="side-menu">
 
@@ -70,10 +41,6 @@
 
           <button class="menu-btn" data-tab="calendar">
             캘린더
-          </button>
-
-          <button class="menu-btn" data-tab="reminder">
-            리마인더
           </button>
 
           <button class="menu-btn" data-tab="favorite">
@@ -99,19 +66,7 @@
 
           </div>
 
-          <div id="contentArea" class="content-area">
-
-            <div id="calendar"></div>
-
-            <div id="selectedSchedule" class="selected-schedule">
-
-              <h3>날짜를 선택하세요.</h3>
-
-              <div id="scheduleList"></div>
-
-            </div>
-
-          </div>
+          <div id="contentArea" class="content-area"></div>
 
         </section>
 
@@ -121,10 +76,10 @@
 
   </div>
 
-  <!-- FullCalendar -->
+
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.20/index.global.min.js"></script>
 
-  <!-- JS -->
+
   <script src="마이페이지.js"></script>
 
 </body>

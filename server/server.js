@@ -191,7 +191,7 @@ app.get("/api/recommendations/:users_id", (req, res) => {
 
   const sql = `
     SELECT
-      p.policy_id AS id,
+      p.policy_id AS policy_id,
       p.policy_name AS title,
       p.description AS description,
       p.region AS region,
