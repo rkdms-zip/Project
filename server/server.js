@@ -70,8 +70,6 @@ app.post("/signup", async (req, res) => {
   }
 });
 
-
-
 // 로그인
 app.post("/login", async (req, res) => {
   const { email, password } = req.body;
@@ -151,72 +149,29 @@ app.get("/api/policy/:policy_id", (req, res) => {
     }
 
     const policy = result[0];
-    // 좋아요/싫어요 조회
-    const statsSql = `
-      SELECT
-        SUM(CASE WHEN reaction = 'like' THEN 1 ELSE 0 END) AS likes,
-        SUM(CASE WHEN reaction = 'dislike' THEN 1 ELSE 0 END) AS dislikes
-      FROM policy_reaction
-      WHERE policy_id = ?
-    `;
 
-    db.query(statsSql, [policy_id], (statsErr, statsResult) => {
-      if (statsErr) {
-        console.error("리액션 조회 오류:", statsErr);
+    res.json({
+      policy: {
+        title: policy.policy_name,
+        period: `${policy.start_date || "-"} ~ ${policy.end_date || "상시"}`,
+        benefit: policy.support_content || "-",
+        summary: policy.description || "-",
+        target: `
+        지역: ${policy.region || "-"}
+        카테고리: ${policy.category || "-"}
+        기관: ${policy.organization || "-"}
+        `,
+      },
 
-        return res.status(500).json({
-          message: "리액션 조회 실패",
-        });
-      }
+      stats: {
+        likes: 0,
+        dislikes: 0,
+      },
 
-      // 댓글 조회
-      const commentSql = `
-        SELECT
-          c.comment_text,
-          u.name AS nick
-        FROM comment c
-        JOIN users u
-          ON c.users_id = u.users_id
-        WHERE c.policy_id = ?
-        ORDER BY c.created_at DESC
-      `;
-
-      db.query(commentSql, [policy_id], (commentErr, commentResult) => {
-        if (commentErr) {
-          console.error("댓글 조회 오류:", commentErr);
-
-          return res.status(500).json({
-            message: "댓글 조회 실패",
-          });
-        }
-
-  
-      res.json({
-        policy: {
-          title: policy.policy_name,
-          period: `${policy.start_date || "-"} ~ ${policy.end_date || "상시"}`,
-          benefit: policy.support_content || "-",
-          summary: policy.description || "-",
-          target: `
-  지역: ${policy.region || "-"}
-  카테고리: ${policy.category || "-"}
-  기관: ${policy.organization || "-"}
-          `,
-        },
-
-        stats: {
-          likes: statsResult[0].likes || 0,
-          dislikes: statsResult[0].dislikes || 0,
-        },
-
-        comments: commentResult || [],
-      });
+      comments: [],
     });
   });
-  });
 });
-
-
 // 사용자 조건 저장
 app.post("/api/user-conditions", (req, res) => {
   const {
@@ -533,56 +488,6 @@ app.delete("/api/bookmark/:bookmark_id", (req, res) => {
     res.json({
       message: "삭제 완료",
       deletedCount: result.affectedRows,
-    });
-  });
-});
-
-// 좋아요 / 싫어요 저장
-app.post("/api/reaction", (req, res) => {
-  const { users_id, policy_id, reaction } = req.body;
-
-  const sql = `
-    INSERT INTO policy_reaction (users_id, policy_id, reaction)
-    VALUES (?, ?, ?)
-    ON DUPLICATE KEY UPDATE
-    reaction = VALUES(reaction)
-  `;
-
-  db.query(sql, [users_id, policy_id, reaction], (err) => {
-    if (err) {
-      console.error("리액션 저장 오류:", err);
-
-      return res.status(500).json({
-        message: "리액션 저장 실패",
-      });
-    }
-
-    res.json({
-      message: "리액션 저장 성공",
-    });
-  });
-});
-
-// 댓글 저장
-app.post("/api/comment", (req, res) => {
-  const { users_id, policy_id, comment_text } = req.body;
-
-  const sql = `
-    INSERT INTO comment (users_id, policy_id, comment_text)
-    VALUES (?, ?, ?)
-  `;
-
-  db.query(sql, [users_id, policy_id, comment_text], (err) => {
-    if (err) {
-      console.error("댓글 저장 오류:", err);
-
-      return res.status(500).json({
-        message: "댓글 저장 실패",
-      });
-    }
-
-    res.json({
-      message: "댓글 저장 성공",
     });
   });
 });
