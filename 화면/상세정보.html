@@ -207,9 +207,11 @@
 </div>
 
 <script>
-    // 1. 설정 정보 (테스트 ID)
-    const POLICY_ID = '20250716005400111306'; // [cite: 1, 18]
-    const USER_ID = 1; // 실제 환경에선 세션/로그인 정보 사용
+    // 1. 설정 정보
+    const params = new URLSearchParams(window.location.search);
+    const POLICY_ID = params.get("id");
+
+    const USER_ID = 1;
 
     // 2. 페이지 로드 시 DB 데이터 가져오기
     window.onload = () => loadPageData();

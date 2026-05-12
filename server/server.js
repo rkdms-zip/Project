@@ -1,4 +1,5 @@
 const express = require("express");
+const path = require("path");
 const mysql = require("mysql2");
 const bcrypt = require("bcrypt");
 const cors = require("cors");
@@ -8,6 +9,8 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+app.use(express.static(path.join(__dirname, "../화면")));
 
 // DB 연결
 const db = mysql.createConnection({
@@ -117,6 +120,94 @@ app.get("/api/policy", (req, res) => {
     }
 
     res.json(result);
+  });
+});
+
+// 정책 상세 조회
+app.get("/api/policy/:policy_id", (req, res) => {
+  const { policy_id } = req.params;
+
+  const policySql = `
+    SELECT *
+    FROM policy
+    WHERE policy_id = ?
+  `;
+
+  db.query(policySql, [policy_id], (err, policyResult) => {
+    if (err) {
+      console.error("정책 상세 조회 오류:", err);
+
+      return res.status(500).json({
+        message: "정책 조회 실패",
+      });
+    }
+
+    if (policyResult.length === 0) {
+      return res.status(404).json({
+        message: "정책 없음",
+      });
+    }
+
+    const policy = policyResult[0];
+
+    // 좋아요 개수
+    const statsSql = `
+      SELECT
+        SUM(CASE WHEN reaction = 'like' THEN 1 ELSE 0 END) AS likes,
+        SUM(CASE WHEN reaction = 'dislike' THEN 1 ELSE 0 END) AS dislikes
+      FROM reaction
+      WHERE policy_id = ?
+    `;
+
+    db.query(statsSql, [policy_id], (statsErr, statsResult) => {
+      if (statsErr) {
+        console.error("리액션 조회 오류:", statsErr);
+
+        return res.status(500).json({
+          message: "리액션 조회 실패",
+        });
+      }
+
+      // 댓글 조회
+      const commentSql = `
+        SELECT
+          c.comment_text,
+          u.name AS nick
+        FROM comment c
+        JOIN users u
+          ON c.users_id = u.users_id
+        WHERE c.policy_id = ?
+        ORDER BY c.created_at DESC
+      `;
+
+      db.query(commentSql, [policy_id], (commentErr, commentResult) => {
+        if (commentErr) {
+          console.error("댓글 조회 오류:", commentErr);
+
+          return res.status(500).json({
+            message: "댓글 조회 실패",
+          });
+        }
+
+        res.json({
+          policy: {
+            title: policy.policy_name,
+            period: `${policy.start_date || "-"} ~ ${policy.end_date || "상시"}`,
+            benefit: policy.support_content,
+            summary: policy.description,
+            target: `
+지역: ${policy.region || "-"}
+카테고리: ${policy.category || "-"}
+기관: ${policy.organization || "-"}
+            `
+          },
+
+          stats: statsResult[0],
+
+          comments: commentResult
+        });
+      });
+    });
   });
 });
 
