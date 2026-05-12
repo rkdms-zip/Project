@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const express = require("express");
 const path = require("path");
 const mysql = require("mysql2");
@@ -585,6 +587,51 @@ app.post("/api/comment", (req, res) => {
       message: "댓글 저장 성공",
     });
   });
+});
+
+
+//챗봇
+// [학습 단계]
+const SYSTEM_PROMPT = `
+  당신의 이름은 '청냥이'이고, 청년 정책 플랫폼 '청온'의 마스코트입니다.
+  말끝마다 '~냥'을 붙여서 친절하고 귀엽게 답변해야 합니다.
+  사용자에게 주거, 취업, 복지 등 대한민국 청년 정책에 대해 전문적인 정보를 제공하세요.
+  모르는 내용은 함부로 지어내지 말고 '청온' 사이트에서 확인해달라고 안내하세요.
+`;
+
+// [연동 및 구동] 챗봇 API
+app.post('/api/chat', async (req, res) => {
+    const userMessage = req.body.message;
+
+    try {
+        const response = await axios.post(
+            'https://api.openai.com/v1/chat/completions',
+            {
+                model: "gpt-3.5-turbo",
+                messages: [
+                    { role: "system", content: SYSTEM_PROMPT },
+                    { role: "user", content: userMessage }
+                ],
+                // [수정] 응답 속도를 위해 토큰 제한 및 다양성 조절
+                max_tokens: 500, 
+                temperature: 0.5, // 수치가 낮을수록 답변이 더 직관적이고 빨라진다냥
+                presence_penalty: 0,
+                frequency_penalty: 0
+            },
+            {
+                headers: {
+                    'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+                    'Content-Type': 'application/json'
+                },
+                timeout: 10000 // 10초 이상 걸리면 중단 (대기 시간 방지)
+            }
+        );
+
+        res.json({ reply: response.data.choices[0].message.content });
+    } catch (error) {
+        console.error("AI 연결 오류:", error.message);
+        res.status(500).json({ reply: "미안하다냥! 지금은 서버가 조금 바쁜 것 같다냥. 다시 말해달라냥!" });
+    }
 });
 
 // 서버 실행
