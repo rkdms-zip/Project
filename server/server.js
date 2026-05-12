@@ -160,24 +160,9 @@ app.get("/api/policy/:policy_id", (req, res) => {
       WHERE policy_id = ?
     `;
 
-<<<<<<< HEAD
     db.query(statsSql, [policy_id], (statsErr, statsResult) => {
       if (statsErr) {
         console.error("리액션 조회 오류:", statsErr);
-=======
-    res.json({
-      policy: {
-        title: policy.policy_name,
-        period: `${policy.start_date || "-"} ~ ${policy.end_date || "상시"}`,
-        benefit: policy.support_content || "-",
-        summary: policy.description || "-",
-        target: `
-        지역: ${policy.region || "-"}
-        카테고리: ${policy.category || "-"}
-        기관: ${policy.organization || "-"}
-        `,
-      },
->>>>>>> 69ba63563520f221b7beef66a3bc06ff26390276
 
         return res.status(500).json({
           message: "리액션 조회 실패",
