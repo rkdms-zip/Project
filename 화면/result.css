@@ -15,7 +15,7 @@ a {
   color: inherit;
 }
 
-/* 상단바 - 마이페이지 기준 */
+/* 상단바 */
 .header {
   position: sticky;
   top: 0;
