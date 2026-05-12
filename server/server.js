@@ -54,11 +54,15 @@ app.post("/signup", async (req, res) => {
   try {
     const hashed = await bcrypt.hash(password, 10);
 
-    const sql = "INSERT INTO users (email, password, name) VALUES (?, ?, ?)";
+    const sql = `
+      INSERT INTO users (email, password, name)
+      VALUES (?, ?, ?)
+    `;
 
     db.query(sql, [email, hashed, name], (err) => {
       if (err) {
-        console.error("DB 쿼리 오류:", err);
+        console.error("회원가입 DB 오류:", err);
+
         return res.status(400).send("이미 존재하는 이메일입니다.");
       }
 
@@ -74,7 +78,11 @@ app.post("/signup", async (req, res) => {
 app.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
-  const sql = "SELECT * FROM users WHERE email = ?";
+  const sql = `
+    SELECT *
+    FROM users
+    WHERE email = ?
+  `;
 
   db.query(sql, [email], async (err, result) => {
     if (err) {
@@ -127,13 +135,13 @@ app.get("/api/policy", (req, res) => {
 app.get("/api/policy/:policy_id", (req, res) => {
   const { policy_id } = req.params;
 
-  const policySql = `
+  const sql = `
     SELECT *
     FROM policy
     WHERE policy_id = ?
   `;
 
-  db.query(policySql, [policy_id], (err, policyResult) => {
+  db.query(sql, [policy_id], (err, result) => {
     if (err) {
       console.error("정책 상세 조회 오류:", err);
 
@@ -142,71 +150,33 @@ app.get("/api/policy/:policy_id", (req, res) => {
       });
     }
 
-    if (policyResult.length === 0) {
+    if (result.length === 0) {
       return res.status(404).json({
         message: "정책 없음",
       });
     }
 
-    const policy = policyResult[0];
+    const policy = result[0];
 
-    // 좋아요 개수
-    const statsSql = `
-      SELECT
-        SUM(CASE WHEN reaction = 'like' THEN 1 ELSE 0 END) AS likes,
-        SUM(CASE WHEN reaction = 'dislike' THEN 1 ELSE 0 END) AS dislikes
-      FROM reaction
-      WHERE policy_id = ?
-    `;
-
-    db.query(statsSql, [policy_id], (statsErr, statsResult) => {
-      if (statsErr) {
-        console.error("리액션 조회 오류:", statsErr);
-
-        return res.status(500).json({
-          message: "리액션 조회 실패",
-        });
-      }
-
-      // 댓글 조회
-      const commentSql = `
-        SELECT
-          c.comment_text,
-          u.name AS nick
-        FROM comment c
-        JOIN users u
-          ON c.users_id = u.users_id
-        WHERE c.policy_id = ?
-        ORDER BY c.created_at DESC
-      `;
-
-      db.query(commentSql, [policy_id], (commentErr, commentResult) => {
-        if (commentErr) {
-          console.error("댓글 조회 오류:", commentErr);
-
-          return res.status(500).json({
-            message: "댓글 조회 실패",
-          });
-        }
-
-        res.json({
-          policy: {
-            title: policy.policy_name,
-            period: `${policy.start_date || "-"} ~ ${policy.end_date || "상시"}`,
-            benefit: policy.support_content,
-            summary: policy.description,
-            target: `
+    res.json({
+      policy: {
+        title: policy.policy_name,
+        period: `${policy.start_date || "-"} ~ ${policy.end_date || "상시"}`,
+        benefit: policy.support_content || "-",
+        summary: policy.description || "-",
+        target: `
 지역: ${policy.region || "-"}
 카테고리: ${policy.category || "-"}
 기관: ${policy.organization || "-"}
-            `
-          },
+        `,
+      },
 
-          stats: statsResult[0],
+      stats: {
+        likes: 0,
+        dislikes: 0,
+      },
 
-          comments: commentResult
-        });
-      });
+      comments: [],
     });
   });
 });
@@ -262,6 +232,7 @@ app.post("/api/user-conditions", (req, res) => {
     (err, result) => {
       if (err) {
         console.error("조건 저장 DB 오류:", err);
+
         return res.status(500).json({
           message: "조건 저장 실패",
           error: err.sqlMessage,
@@ -326,6 +297,7 @@ app.get("/api/recommendations/:users_id", (req, res) => {
   db.query(sql, [users_id, users_id], (err, result) => {
     if (err) {
       console.error("추천 정책 조회 오류:", err);
+
       return res.status(500).json({
         message: "추천 정책 조회 실패",
         error: err.sqlMessage,
@@ -354,6 +326,7 @@ app.post("/api/recommendations/save", (req, res) => {
   db.query(deleteSql, [users_id], (deleteErr) => {
     if (deleteErr) {
       console.error("기존 추천 삭제 오류:", deleteErr);
+
       return res.status(500).json({
         message: "기존 추천 삭제 실패",
         error: deleteErr.sqlMessage,
@@ -377,6 +350,7 @@ app.post("/api/recommendations/save", (req, res) => {
     db.query(insertSql, [values], (insertErr) => {
       if (insertErr) {
         console.error("추천 저장 오류:", insertErr);
+
         return res.status(500).json({
           message: "추천 정책 저장 실패",
           error: insertErr.sqlMessage,
@@ -431,6 +405,7 @@ app.get("/api/mypage/:users_id", (req, res) => {
   db.query(sql, [users_id], (err, result) => {
     if (err) {
       console.error("마이페이지 조회 오류:", err);
+
       return res.status(500).json({
         message: "마이페이지 조회 실패",
         error: err.sqlMessage,
@@ -475,10 +450,15 @@ app.post("/api/bookmark", (req, res) => {
   db.query(sql, [users_id, policy_id], (err) => {
     if (err) {
       console.error("찜 저장 오류:", err);
-      return res.status(500).json({ message: "찜 저장 실패" });
+
+      return res.status(500).json({
+        message: "찜 저장 실패",
+      });
     }
 
-    res.json({ message: "찜 저장 완료" });
+    res.json({
+      message: "찜 저장 완료",
+    });
   });
 });
 
@@ -491,14 +471,18 @@ app.get("/api/bookmark/:users_id", (req, res) => {
       b.bookmark_id,
       p.*
     FROM bookmark b
-    JOIN policy p ON b.policy_id = p.policy_id
+    JOIN policy p
+      ON b.policy_id = p.policy_id
     WHERE b.users_id = ?
   `;
 
   db.query(sql, [users_id], (err, result) => {
     if (err) {
       console.error("관심 정책 조회 오류:", err);
-      return res.status(500).json({ message: "관심 정책 조회 실패" });
+
+      return res.status(500).json({
+        message: "관심 정책 조회 실패",
+      });
     }
 
     res.json(result);
@@ -509,8 +493,6 @@ app.get("/api/bookmark/:users_id", (req, res) => {
 app.delete("/api/bookmark/:bookmark_id", (req, res) => {
   const { bookmark_id } = req.params;
 
-  console.log("삭제 요청 bookmark_id:", bookmark_id);
-
   const sql = `
     DELETE FROM bookmark
     WHERE bookmark_id = ?
@@ -519,10 +501,11 @@ app.delete("/api/bookmark/:bookmark_id", (req, res) => {
   db.query(sql, [bookmark_id], (err, result) => {
     if (err) {
       console.error("관심 정책 삭제 오류:", err);
-      return res.status(500).json({ message: "삭제 실패" });
-    }
 
-    console.log("삭제된 행 개수:", result.affectedRows);
+      return res.status(500).json({
+        message: "삭제 실패",
+      });
+    }
 
     res.json({
       message: "삭제 완료",
