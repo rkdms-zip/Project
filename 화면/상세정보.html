@@ -266,10 +266,11 @@
 
     // 4. 댓글 등록 전송 [cite: 5, 18]
     async function addComment() {
-        const input = document.getElementById('commentInput');
-        if (!input.value) return alert("내용을 입력해달라냥!");
+    const input = document.getElementById('commentInput');
+    if (!input.value) return alert("내용을 입력해주세요!");
 
-        await fetch('/api/reaction', {
+    try {
+        await fetch('/api/comment', { // ✅ 경로 수정: /api/reaction -> /api/comment
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -279,8 +280,11 @@
             })
         });
 
-        input.value = "";
-        loadPageData(); // 댓글 목록 갱신
+        input.value = ""; // 입력창 비우기
+        await loadPageData(); // 데이터 새로고침하여 댓글 목록에 즉시 반영
+    } catch (error) {
+        console.error("댓글 등록 중 오류 발생:", error);
+    }
     }
 </script>
 
