@@ -17,7 +17,7 @@ cursor = conn.cursor(dictionary=True)
 target_user_id = 1
 
 # ---------------------------
-# 1. 사용자 조건 가져오기
+# 1. 사용자 조건 가져오기z
 # ---------------------------
 cursor.execute("""
     SELECT *
