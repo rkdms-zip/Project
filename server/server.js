@@ -185,7 +185,7 @@ app.post("/api/user-conditions", (req, res) => {
   );
 });
 
-// 로그인한 사용자의 최신 조건 기준 추천 정책 조회
+// 최신 조건 기준 추천 정책 조회
 app.get("/api/recommendations/:users_id", (req, res) => {
   const users_id = req.params.users_id;
 
@@ -370,6 +370,74 @@ app.get("/policies", async (req, res) => {
     console.error("외부 API 오류:", err);
     res.status(500).send("외부 API 오류");
   }
+});
+
+// 관심 정책 저장
+app.post("/api/bookmark", (req, res) => {
+  const { users_id, policy_id } = req.body;
+
+  const sql = `
+    INSERT IGNORE INTO bookmark (users_id, policy_id)
+    VALUES (?, ?)
+  `;
+
+  db.query(sql, [users_id, policy_id], (err) => {
+    if (err) {
+      console.error("찜 저장 오류:", err);
+      return res.status(500).json({ message: "찜 저장 실패" });
+    }
+
+    res.json({ message: "찜 저장 완료" });
+  });
+});
+
+// 관심 정책 조회
+app.get("/api/bookmark/:users_id", (req, res) => {
+  const { users_id } = req.params;
+
+  const sql = `
+    SELECT 
+      b.bookmark_id,
+      p.*
+    FROM bookmark b
+    JOIN policy p ON b.policy_id = p.policy_id
+    WHERE b.users_id = ?
+  `;
+
+  db.query(sql, [users_id], (err, result) => {
+    if (err) {
+      console.error("관심 정책 조회 오류:", err);
+      return res.status(500).json({ message: "관심 정책 조회 실패" });
+    }
+
+    res.json(result);
+  });
+});
+
+// 관심 정책 삭제
+app.delete("/api/bookmark/:bookmark_id", (req, res) => {
+  const { bookmark_id } = req.params;
+
+  console.log("삭제 요청 bookmark_id:", bookmark_id);
+
+  const sql = `
+    DELETE FROM bookmark
+    WHERE bookmark_id = ?
+  `;
+
+  db.query(sql, [bookmark_id], (err, result) => {
+    if (err) {
+      console.error("관심 정책 삭제 오류:", err);
+      return res.status(500).json({ message: "삭제 실패" });
+    }
+
+    console.log("삭제된 행 개수:", result.affectedRows);
+
+    res.json({
+      message: "삭제 완료",
+      deletedCount: result.affectedRows,
+    });
+  });
 });
 
 // 서버 실행

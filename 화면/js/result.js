@@ -17,37 +17,89 @@ function renderPolicies(data) {
     return;
   }
 
-  data.forEach(policy => {
+  data.forEach((policy) => {
     const card = document.createElement("article");
     card.className = "policy-card";
+    card.style.cursor = "pointer";
+
+    // 상세정보 이동
+    card.addEventListener("click", () => {
+      window.location.href = `상세정보.html?id=${policy.id}`;
+    });
 
     card.innerHTML = `
-      <div class="policy-content">
-        <div class="policy-top">
-          <span class="category">${policy.category}</span>
-          <span class="deadline">${policy.deadlineText}</span>
-        </div>
+  <button class="bookmark-btn" type="button">
+    <img src="img/하트2.png" class="bookmark-icon" alt="북마크">
+  </button>
 
-        <h3>${policy.title}</h3>
+  <div class="policy-content">
+    <div class="policy-top">
+      <span class="category">${policy.category || "정책"}</span>
+      <span class="deadline">${policy.deadlineText || "상시"}</span>
+    </div>
 
-        <p>${policy.description || "정책 설명이 없습니다."}</p>
+    <h3>${policy.title || "정책명 없음"}</h3>
 
-        <div class="tag-row">
-          <span>${policy.region}</span>
-          <span>${policy.category}</span>
-          <span>추천</span>
-        </div>
+    <p>${policy.description || "정책 설명이 없습니다."}</p>
 
-        <div class="reason">
-          ${policy.reason}
-        </div>
-      </div>
+    <div class="tag-row">
+      <span>${policy.region || "지역 정보 없음"}</span>
+      <span>${policy.category || "정책"}</span>
+      <span>추천</span>
+    </div>
+  </div>
 
-      <div class="score-box">
-        <div class="score">${policy.score}%</div>
-        <button>상세보기</button>
-      </div>
-    `;
+  <div class="score-box">
+    <div class="score">${policy.score || 0}점</div>
+  </div>
+`;
+
+    const bookmarkBtn = card.querySelector(".bookmark-btn");
+    const bookmarkIcon = card.querySelector(".bookmark-icon");
+
+    let isBookmarked = false;
+
+    bookmarkBtn.addEventListener("click", async (event) => {
+  event.stopPropagation();
+
+  const loginUser = JSON.parse(localStorage.getItem("loginUser"));
+
+  if (!loginUser) {
+    alert("로그인 후 이용해주세요.");
+    window.location.href = "로그인.html";
+    return;
+  }
+
+  isBookmarked = !isBookmarked;
+
+  if (isBookmarked) {
+    bookmarkIcon.src = "img/하트.png";
+
+    await fetch("http://localhost:3000/api/bookmark", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        users_id: loginUser.id,
+        policy_id: policy.id,
+      }),
+    });
+  } else {
+    bookmarkIcon.src = "img/하트2.png";
+
+    await fetch("http://localhost:3000/api/bookmark", {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        users_id: loginUser.id,
+        policy_id: policy.id,
+      }),
+    });
+  }
+});
 
     policyList.appendChild(card);
   });
@@ -90,8 +142,21 @@ function handleSort() {
   const type = sortSelect.value;
 
   currentPolicies.sort((a, b) => {
-    if (type === "score") return b.score - a.score;
-    if (type === "name") return a.title.localeCompare(b.title, "ko");
+    if (type === "score") {
+      return (b.score || 0) - (a.score || 0);
+    }
+
+    if (type === "name") {
+      return (a.title || "").localeCompare(b.title || "", "ko");
+    }
+
+    if (type === "deadline") {
+      const dateA = a.end_date ? new Date(a.end_date) : new Date("9999-12-31");
+      const dateB = b.end_date ? new Date(b.end_date) : new Date("9999-12-31");
+
+      return dateA - dateB;
+    }
+
     return 0;
   });
 
@@ -119,10 +184,10 @@ async function loadRecommendedPolicies() {
 
     currentPolicies = result;
 
-    // 화면에 출력
+    // 화면 출력
     handleSort();
 
-    // 마이페이지에서 볼 수 있게 recommendation 테이블에 저장
+    // DB 저장
     await saveRecommendations(result);
 
   } catch (error) {
@@ -138,11 +203,9 @@ if (sortSelect) {
 loadRecommendedPolicies();
 
 function logout() {
-    // 로그인 정보 삭제
-    localStorage.removeItem("loginUser");
+  localStorage.removeItem("loginUser");
 
-    alert("로그아웃 되었습니다.");
+  alert("로그아웃 되었습니다.");
 
-    // 메인 홈으로 이동
-    window.location.href = "메인화면.html";
+  window.location.href = "메인화면.html";
 }

@@ -4,35 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>청온 - 마이페이지</title>
+
   <link rel="stylesheet" href="마이페이지.css" />
 </head>
 
 <body>
   <div class="page">
+
+
     <header class="header">
       <div class="header-inner">
-        <a href="index.html" class="logo">
+
+        <a href="메인화면.html" class="logo">
           <span class="logo-mark">청</span>
           <span>청온</span>
         </a>
 
         <nav class="nav">
           <a href="메인화면.html">홈</a>
-          <a href="조건매칭.html">추천 정책</a>
+          <a href="챗봇2.html">챗봇</a>
           <a href="마이페이지.html" class="active-link">마이페이지</a>
           <a href="#" id="logoutBtn" class="login-btn">로그아웃</a>
         </nav>
+
       </div>
     </header>
 
+
     <main class="mypage">
-      <section class="mypage-hero">
-        <p class="badge">마이페이지</p>
-        <h1>내 정책을 한눈에 관리하세요.</h1>
-        <p>추천 정책, 관심 정책, 마감 리마인더와 캘린더를 확인할 수 있습니다.</p>
-      </section>
+
 
       <section class="summary-grid">
+
         <div class="summary-card">
           <span>추천 정책</span>
           <strong id="recommendedCount">0개</strong>
@@ -44,7 +47,7 @@
         </div>
 
         <div class="summary-card warning">
-          <span>마감 임박</span>
+          <span>리마인더</span>
           <strong id="reminderCount">0개</strong>
         </div>
 
@@ -52,37 +55,77 @@
           <span>캘린더 등록</span>
           <strong id="calendarCount">0개</strong>
         </div>
+
       </section>
 
+
       <section class="mypage-layout">
+
+
         <aside class="side-menu">
-        <button class="menu-btn active" data-tab="recommended">추천 정책</button>
-        <button class="menu-btn" data-tab="calendar">캘린더</button>
-          <button class="menu-btn" data-tab="reminder">리마인더</button>
-          <button class="menu-btn" data-tab="favorite">관심 정책</button>
+
+          <button class="menu-btn active" data-tab="recommended">
+            추천 정책
+          </button>
+
+          <button class="menu-btn" data-tab="calendar">
+            캘린더
+          </button>
+
+          <button class="menu-btn" data-tab="reminder">
+            리마인더
+          </button>
+
+          <button class="menu-btn" data-tab="favorite">
+            관심 정책
+          </button>
+
         </aside>
 
         <section class="content-panel">
+
           <div class="panel-head">
-            <div>
-              <h2 id="panelTitle">리마인더</h2>
+
+            <div class="mypage-sort">
+
+              <label for="mypageSort">정렬</label>
+
+              <select id="mypageSort">
+                <option value="score">적합도 순</option>
+                <option value="name">이름순</option>
+              </select>
+
             </div>
+
           </div>
 
           <div id="contentArea" class="content-area">
+
             <div id="calendar"></div>
 
             <div id="selectedSchedule" class="selected-schedule">
-            <h3>날짜를 선택하세요.</h3>
 
-            <div id="scheduleList"></div>
+              <h3>날짜를 선택하세요.</h3>
+
+              <div id="scheduleList"></div>
+
             </div>
-            </div>
+
+          </div>
+
         </section>
+
       </section>
+
     </main>
+
   </div>
 
+  <!-- FullCalendar -->
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.20/index.global.min.js"></script>
-<script src="마이페이지.js"></script>
+
+  <!-- JS -->
+  <script src="마이페이지.js"></script>
+
+</body>
 </html>

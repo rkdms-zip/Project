@@ -4,6 +4,10 @@
   padding: 0;
 }
 
+html {
+  overflow-y: scroll; 
+}
+
 body {
   font-family: Arial, sans-serif;
   background: #f5f8ff;
@@ -19,6 +23,7 @@ a {
   min-height: 100vh;
 }
 
+/* 상단바 */
 .header {
   position: sticky;
   top: 0;
@@ -44,6 +49,7 @@ a {
   font-size: 26px;
   font-weight: 900;
   color: #2f6fed;
+  cursor: pointer;
 }
 
 .logo-mark {
@@ -55,6 +61,30 @@ a {
   align-items: center;
   justify-content: center;
   color: white;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.mypage-sort {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.mypage-sort label {
+  color: #64748b;
+  font-weight: 700;
+}
+
+.mypage-sort select {
+  border: 1px solid #dce6fb;
+  border-radius: 14px;
+  padding: 10px 14px;
+  background: white;
+  outline: none;
+  font-weight: 700;
 }
 
 .nav {
@@ -66,21 +96,28 @@ a {
   color: #566174;
 }
 
+.nav a:hover,
 .active-link {
   color: #2f6fed;
 }
 
 .login-btn {
+  border: none;
   background: #2f6fed;
   color: white;
   padding: 11px 18px;
   border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(47, 111, 237, 0.22);
+  cursor: pointer;
 }
 
+/* 마이페이지 본문 */
 .mypage {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 56px 24px;
+  padding: 24px 24px;
 }
 
 .mypage-hero {
@@ -113,11 +150,12 @@ a {
   line-height: 1.7;
 }
 
+/* 요약 카드 */
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 18px;
-  margin-bottom: 24px;
+  margin-bottom: 15px;
 }
 
 .summary-card {
@@ -144,6 +182,7 @@ a {
   color: #e54848;
 }
 
+/* 레이아웃 */
 .mypage-layout {
   display: grid;
   grid-template-columns: 220px 1fr;
@@ -201,103 +240,127 @@ a {
 }
 
 .content-area {
-  display: grid;
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
+/* 정책 카드 - 정책추천 페이지와 통일 */
 .policy-card {
-  border: 1px solid #edf1f7;
-  border-radius: 22px;
-  padding: 20px;
+  background: white;
+  border-radius: 26px;
+  padding: 26px;
   display: flex;
   justify-content: space-between;
-  gap: 18px;
-  align-items: center;
+  gap: 24px;
+  box-shadow: 0 12px 32px rgba(31, 47, 77, 0.08);
+  border: 1px solid #edf1f7;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.policy-card:hover {
+  transform: translateY(-3px);
+  border-color: #2f6fed;
+}
+
+.policy-content {
+  flex: 1;
+}
+
+.policy-top {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.category {
+  background: #eaf1ff;
+  color: #2f6fed;
+  padding: 7px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.deadline {
+  background: #fff0f0;
+  color: #e54848;
+  padding: 7px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
 }
 
 .policy-card h3 {
-  font-size: 18px;
-  margin-bottom: 8px;
+  font-size: 22px;
+  margin-bottom: 10px;
+  color: #172033;
 }
 
 .policy-card p {
-  color: #687386;
-  font-size: 14px;
+  color: #64748b;
   line-height: 1.6;
+  margin-bottom: 14px;
+  font-size: 15px;
 }
 
 .tag-row {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-bottom: 14px;
 }
 
+.tag-row span,
 .tag {
-  padding: 7px 10px;
-  border-radius: 999px;
   background: #f4f6fa;
   color: #596579;
+  border-radius: 999px;
+  padding: 7px 10px;
   font-size: 12px;
   font-weight: 700;
 }
 
-.d-day {
-  display: inline-block;
-  background: #fff0f0;
-  color: #e54848;
-  padding: 9px 13px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 900;
-  margin-bottom: 10px;
+.reason {
+  display: none;
 }
 
-.card-right {
-  text-align: right;
-  min-width: 120px;
-}
-
-.card-right button,
-.empty-btn {
-  border: none;
-  background: #2f6fed;
-  color: white;
-  padding: 10px 14px;
-  border-radius: 14px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 10px;
-}
-
-.calendar-grid div,
-.calendar-grid span {
-  min-height: 64px;
-  border-radius: 16px;
-  background: #f5f8ff;
+.score-box {
+  width: 130px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
 }
 
-.calendar-grid span {
-  min-height: 36px;
+.score {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
   background: #eaf1ff;
   color: #2f6fed;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 24px;
+  font-weight: 900;
 }
 
-.event-day {
-  background: #2f6fed !important;
-  color: white;
-  position: relative;
+/* 예전 마이페이지 카드 클래스 숨김/정리용 */
+.card-right {
+  display: none;
 }
 
+.d-day {
+  display: none;
+}
+
+.match-score {
+  display: none;
+}
+
+/* 빈 화면 */
 .empty-box {
   text-align: center;
   padding: 80px 20px;
@@ -309,21 +372,17 @@ a {
   color: #1f2937;
 }
 
-.reason {
-  margin-top: 10px;
-  font-size: 13px;
-  color: #566174;
+.empty-btn {
+  border: none;
+  background: #2f6fed;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-weight: 800;
+  cursor: pointer;
 }
 
-.match-score {
-  display: block;
-  color: #2f6fed;
-  font-size: 18px;
-  margin-bottom: 10px;
-}
-
-/* ============ 캘린더 컨테이너 ============ */
-/* ============ 캘린더 컨테이너 ============ */
+/* 캘린더 */
 #calendar {
   background: #ffffff;
   padding: 28px;
@@ -341,11 +400,11 @@ a {
   overflow: visible !important;
   height: auto !important;
 }
+
 #calendar .fc-view-harness {
   min-height: 760px;
 }
 
-/* ============ 상단 툴바 ============ */
 .fc .fc-toolbar.fc-header-toolbar {
   margin-bottom: 22px;
   padding: 6px 4px;
@@ -390,12 +449,12 @@ a {
   color: #fff;
   border: none;
 }
+
 .fc .fc-today-button:disabled {
   opacity: 0.55;
   color: #fff;
 }
 
-/* ============ 요일 헤더 ============ */
 .fc .fc-col-header {
   border-radius: 16px;
   overflow: hidden;
@@ -416,15 +475,20 @@ a {
   text-decoration: none;
 }
 
-.fc .fc-col-header-cell:first-child .fc-col-header-cell-cushion { color: #ef4444; }
-.fc .fc-col-header-cell:last-child  .fc-col-header-cell-cushion { color: #2f6fed; }
+.fc .fc-col-header-cell:first-child .fc-col-header-cell-cushion {
+  color: #ef4444;
+}
 
-/* ============ 날짜 셀 ============ */
+.fc .fc-col-header-cell:last-child .fc-col-header-cell-cushion {
+  color: #2f6fed;
+}
+
 .fc .fc-scrollgrid,
 .fc .fc-scrollgrid td,
 .fc .fc-scrollgrid th {
   border-color: #eef2fa !important;
 }
+
 .fc .fc-scrollgrid {
   border-radius: 18px;
   overflow: hidden;
@@ -434,6 +498,7 @@ a {
   background: #ffffff;
   transition: background 0.15s ease;
 }
+
 .fc .fc-daygrid-day:hover {
   background: #f5f8ff;
 }
@@ -456,19 +521,23 @@ a {
   color: #cbd5e1;
 }
 
-.fc .fc-day-sun .fc-daygrid-day-number { color: #ef4444; }
-.fc .fc-day-sat .fc-daygrid-day-number { color: #2f6fed; }
+.fc .fc-day-sun .fc-daygrid-day-number {
+  color: #ef4444;
+}
 
-/* 오늘 */
+.fc .fc-day-sat .fc-daygrid-day-number {
+  color: #2f6fed;
+}
+
 .fc .fc-day-today {
   background: #eef4ff !important;
 }
+
 .fc .fc-day-today .fc-daygrid-day-number {
   background: #2f6fed;
   color: #ffffff !important;
 }
 
-/* ============ 이벤트(일정) 칩 — 연한 톤 ============ */
 .fc .fc-event {
   background: #eaf1ff;
   border: 1px solid #d3e0fb;
@@ -481,6 +550,7 @@ a {
   cursor: pointer;
   transition: background 0.15s ease;
 }
+
 .fc .fc-event:hover {
   background: #dce7ff;
 }
@@ -491,17 +561,17 @@ a {
   font-weight: 700;
 }
 
-/* 점(dot) 이벤트일 경우 */
 .fc .fc-daygrid-event-dot {
   border-color: #2f6fed;
 }
 
-
+/* 선택한 날짜 정책 */
 .selected-schedule {
   margin-top: 30px;
   background: #ffffff;
   border-radius: 24px;
   padding: 24px;
+  border: 1px solid #e5eaf5;
 }
 
 .selected-schedule h3 {
@@ -519,73 +589,74 @@ a {
   border-left: 6px solid #2f6fed;
 }
 
-.schedule-time {
-  font-size: 14px;
-  font-weight: 700;
-  color: #64748b;
+.schedule-card h3 {
+  font-size: 20px;
   margin-bottom: 8px;
 }
 
-.schedule-title {
-  font-size: 20px;
-  font-weight: 800;
-  color: #0f172a;
+.schedule-card p {
+  color: #64748b;
+  line-height: 1.6;
 }
 
 .schedule-link {
   margin-top: 10px;
   display: inline-block;
-  color: #2563eb;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-
-.selected-schedule {
-  margin-top: 30px;
-  background: #ffffff;
-  border-radius: 24px;
-  padding: 24px;
-}
-
-.selected-schedule h3 {
-  font-size: 28px;
-  font-weight: 900;
-  margin-bottom: 24px;
-  color: #0f172a;
-}
-
-.schedule-card {
-  background: #f8fafc;
-  border-radius: 18px;
-  padding: 18px 20px;
-  margin-bottom: 14px;
-  border-left: 6px solid #2f6fed;
-}
-
-.schedule-time {
-  font-size: 14px;
-  font-weight: 700;
-  color: #64748b;
-  margin-bottom: 8px;
-}
-
-.schedule-title {
-  font-size: 20px;
+  border: none;
+  background: #2f6fed;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 14px;
   font-weight: 800;
-  color: #0f172a;
+  cursor: pointer;
 }
 
-.schedule-link {
-  margin-top: 10px;
-  display: inline-block;
-  color: #2563eb;
-  font-weight: 700;
-  text-decoration: none;
+.delete-btn {
+  margin-top: 12px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 10px;
+  background: #ff5b5b;
+  color: white;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.delete-btn:hover {
+  opacity: 0.9;
+}
+
+.bookmark-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+
+  border: none;
+  background: transparent;
+
+  cursor: pointer;
+  padding: 0;
+}
+
+.policy-card {
+  position: relative;
+}
+
+.bookmark-icon {
+  width: 28px;
+  height: 28px;
+
+  object-fit: contain;
+
+  transition: 0.2s;
+}
+
+.bookmark-btn:hover .bookmark-icon {
+  transform: scale(1.08);
 }
 
 
-
+/* 반응형 */
 @media (max-width: 900px) {
   .summary-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -611,8 +682,9 @@ a {
     align-items: flex-start;
   }
 
-  .card-right {
-    text-align: left;
+  .score-box {
+    width: 100%;
+    align-items: flex-start;
   }
 
   .nav {
@@ -627,5 +699,9 @@ a {
 
   .mypage-hero h1 {
     font-size: 30px;
+  }
+
+  .mypage-hero {
+    padding: 30px;
   }
 }

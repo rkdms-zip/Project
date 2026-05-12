@@ -13,6 +13,7 @@ let calendarPolicies = [];
 document.addEventListener("DOMContentLoaded", () => {
   connectMenuButtons();
   connectLogoutButton();
+  connectSortSelect();
   loadMyPageData();
 });
 
@@ -46,6 +47,21 @@ function connectLogoutButton() {
   });
 }
 
+// 정렬 select 연결
+function connectSortSelect() {
+  const mypageSort = document.getElementById("mypageSort");
+
+  if (!mypageSort) return;
+
+  mypageSort.addEventListener("change", () => {
+    const activeBtn = document.querySelector(".menu-btn.active");
+
+    if (!activeBtn) return;
+
+    changeTab(activeBtn.dataset.tab);
+  });
+}
+
 // 마이페이지 데이터 불러오기
 async function loadMyPageData() {
   try {
@@ -62,18 +78,20 @@ async function loadMyPageData() {
 
     recommendedPolicies = data;
 
-    // 관심 정책은 나중에 bookmark 테이블 연결 예정
-    favoritePolicies = [];
+    const favoriteResponse = await fetch(
+      `http://localhost:3000/api/bookmark/${loginUser.id}`
+    );
 
-    // 마감 14일 이내 정책만 리마인더에 표시
-    reminderPolicies = data.filter((policy) => isDeadlineSoon(policy.end_date));
+    favoritePolicies = await favoriteResponse.json();
 
-    // 마감일이 있는 정책만 캘린더에 표시
+    reminderPolicies = data.filter((policy) =>
+      isDeadlineSoon(policy.end_date)
+    );
+
     calendarPolicies = data.filter((policy) => policy.end_date);
 
     updateSummary();
     changeTab("recommended");
-
   } catch (error) {
     console.error("마이페이지 오류:", error);
     alert("서버 연결 실패");
@@ -97,38 +115,90 @@ function updateSummary() {
 
 // 탭 변경
 function changeTab(tabName) {
-  const title = document.getElementById("panelTitle");
-  const desc = document.getElementById("panelDesc");
   const contentArea = document.getElementById("contentArea");
+  const sortBox = document.querySelector(".mypage-sort");
 
   contentArea.innerHTML = "";
 
-  if (tabName === "reminder") {
-    title.textContent = "리마인더";
-    renderPolicyList(reminderPolicies, "마감 임박 정책이 없습니다.");
-  }
-
-  if (tabName === "calendar") {
-    title.textContent = "캘린더";
-    renderCalendar();
-  }
-
   if (tabName === "recommended") {
-    title.textContent = "추천 정책";
-    renderPolicyList(recommendedPolicies, "추천 정책이 없습니다.");
+    if (sortBox) sortBox.style.display = "flex";
+
+    renderPolicyList(recommendedPolicies, "추천 정책이 없습니다.", "recommended");
+    return;
   }
 
   if (tabName === "favorite") {
-    title.textContent = "관심 정책";
-    renderPolicyList(favoritePolicies, "관심 정책이 없습니다.");
+    if (sortBox) sortBox.style.display = "flex";
+
+    renderPolicyList(favoritePolicies, "관심 정책이 없습니다.", "favorite");
+    return;
+  }
+
+  if (tabName === "reminder") {
+    if (sortBox) sortBox.style.display = "flex";
+
+    renderPolicyList(reminderPolicies, "마감 임박 정책이 없습니다.", "reminder");
+    return;
+  }
+
+  if (tabName === "calendar") {
+    if (sortBox) sortBox.style.display = "none";
+
+    renderCalendar();
+    return;
   }
 }
 
+// 정책 정렬
+function sortPolicies(policyList) {
+  const mypageSort = document.getElementById("mypageSort");
+
+  if (!mypageSort) return [...policyList];
+
+  const type = mypageSort.value;
+
+  const sortedList = [...policyList];
+
+  sortedList.sort((a, b) => {
+    if (type === "score") {
+      return (
+        parseInt(b.match_percent || b.score || 0) -
+        parseInt(a.match_percent || a.score || 0)
+      );
+    }
+
+    if (type === "name") {
+      return (a.policy_name || "").localeCompare(
+        b.policy_name || "",
+        "ko"
+      );
+    }
+
+    if (type === "deadline") {
+      const dateA = a.end_date
+        ? new Date(a.end_date)
+        : new Date("9999-12-31");
+
+      const dateB = b.end_date
+        ? new Date(b.end_date)
+        : new Date("9999-12-31");
+
+      return dateA - dateB;
+    }
+
+    return 0;
+  });
+
+  return sortedList;
+}
+
 // 정책 카드 출력
-function renderPolicyList(policyList, emptyMessage) {
+function renderPolicyList(policyList, emptyMessage, tabName) {
   const contentArea = document.getElementById("contentArea");
 
-  if (policyList.length === 0) {
+  const sortedPolicies = sortPolicies(policyList);
+
+  if (sortedPolicies.length === 0) {
     contentArea.innerHTML = `
       <div class="empty-box">
         <h3>${emptyMessage}</h3>
@@ -138,35 +208,103 @@ function renderPolicyList(policyList, emptyMessage) {
     return;
   }
 
-  policyList.forEach((policy) => {
+  sortedPolicies.forEach((policy) => {
     const card = document.createElement("article");
     card.className = "policy-card";
 
+    card.addEventListener("click", () => {
+      goDetail(policy.policy_id);
+    });
+
     card.innerHTML = `
-      <div>
-        <h3>${policy.policy_name}</h3>
+      <div class="policy-content">
+        <div class="policy-top">
+          <span class="category">
+            ${policy.category_main || policy.category || "정책"}
+          </span>
+          <span class="deadline">
+            ${getDday(policy.end_date)}
+          </span>
+        </div>
+
+        <h3>${policy.policy_name || "정책명 없음"}</h3>
+
         <p>${policy.description || "정책 설명이 없습니다."}</p>
 
         <div class="tag-row">
-          <span class="tag">${policy.region || "지역 정보 없음"}</span>
-          <span class="tag">${policy.category_main || policy.category || "정책"}</span>
-          <span class="tag">${policy.housing_type || "주거"}</span>
+          <span>${policy.region || "지역 정보 없음"}</span>
+          <span>${policy.category_main || policy.category || "정책"}</span>
+          <span>${policy.housing_type || "주거"}</span>
         </div>
-
-        <p class="reason">
-          추천 이유: ${policy.reason || "조건 기반으로 추천되었습니다."}
-        </p>
       </div>
 
-      <div class="card-right">
-        <span class="d-day">${getDday(policy.end_date)}</span>
-        <strong class="match-score">${policy.match_percent || policy.score || 0}%</strong>
-        <button onclick="openPolicy('${policy.apply_url || ""}')">신청 보기</button>
+      <div class="score-box">
+        <div class="score">
+          ${parseInt(policy.match_percent || policy.score || 0)}점
+        </div>
+
+        ${
+          tabName === "favorite"
+            ? `
+              <button class="delete-btn" onclick="removeBookmark(event, ${policy.bookmark_id})">삭제</button>
+            `
+            : ""
+        }
       </div>
     `;
 
     contentArea.appendChild(card);
   });
+}
+
+
+// 관심 정책 삭제
+async function removeBookmark(event, bookmarkId) {
+  // 카드 클릭 이벤트 막기
+  event.stopPropagation();
+
+  if (!confirm("관심 정책에서 삭제할까요?")) {
+    return;
+  }
+
+  try {
+    // 북마크 삭제 요청
+    const response = await fetch(
+      `http://localhost:3000/api/bookmark/${bookmarkId}`,
+      {
+        method: "DELETE",
+      }
+    );
+
+    const data = await response.json();
+
+    console.log("삭제 응답:", data);
+
+    if (!response.ok) {
+      alert(data.message || "삭제 실패");
+      return;
+    }
+
+    // 배열에서도 바로 제거
+    favoritePolicies = favoritePolicies.filter((policy) => {
+      return Number(policy.bookmark_id) !== Number(bookmarkId);
+    });
+
+    // 상단 개수 업데이트
+    updateSummary();
+
+    // 관심 정책 탭 다시 출력
+    changeTab("favorite");
+
+  } catch (error) {
+    console.error("관심 정책 삭제 오류:", error);
+    alert("서버 연결 실패");
+  }
+}
+
+// 상세페이지 이동
+function goDetail(policyId) {
+  window.location.href = `상세정보.html?id=${policyId}`;
 }
 
 // 캘린더 출력
@@ -175,6 +313,10 @@ function renderCalendar() {
 
   contentArea.innerHTML = `
     <div id="calendar"></div>
+
+    <div id="selectedSchedule" class="selected-schedule">
+      <div id="scheduleList"></div>
+    </div>
   `;
 
   const calendarEl = document.getElementById("calendar");
@@ -184,6 +326,7 @@ function renderCalendar() {
       title: policy.policy_name,
       start: policy.end_date,
       extendedProps: {
+        policy_id: policy.policy_id,
         apply_url: policy.apply_url,
       },
     };
@@ -195,14 +338,15 @@ function renderCalendar() {
     height: 600,
     events: events,
 
-    dateClick: function(info) {
-    showSchedule(info.dateStr);
-  },
+    dateClick: function (info) {
+      showSchedule(info.dateStr);
+    },
 
-  eventClick: function(info) {
-    showSchedule(info.event.startStr);
-  }
+    eventClick: function (info) {
+      const policyId = info.event.extendedProps.policy_id;
 
+      window.location.href = `상세정보.html?id=${policyId}`;
+    },
   });
 
   calendar.render();
@@ -214,6 +358,10 @@ function getDday(endDate) {
 
   const today = new Date();
   const end = new Date(endDate);
+
+  if (Number.isNaN(end.getTime())) {
+    return "상시";
+  }
 
   today.setHours(0, 0, 0, 0);
   end.setHours(0, 0, 0, 0);
@@ -234,6 +382,10 @@ function isDeadlineSoon(endDate) {
   const today = new Date();
   const end = new Date(endDate);
 
+  if (Number.isNaN(end.getTime())) {
+    return false;
+  }
+
   today.setHours(0, 0, 0, 0);
   end.setHours(0, 0, 0, 0);
 
@@ -243,51 +395,31 @@ function isDeadlineSoon(endDate) {
   return day >= 0 && day <= 14;
 }
 
-// 신청 링크 열기
-function openPolicy(url) {
-  if (!url) {
-    alert("신청 링크가 없습니다.");
-    return;
-  }
-
-  window.open(url, "_blank");
-}
-
+// 선택한 날짜 일정 보여주기
 function showSchedule(dateStr) {
-  const title = document.querySelector(".selected-schedule h3");
   const list = document.getElementById("scheduleList");
 
-  const selected = calendarPolicies.filter(policy => {
+  const selected = calendarPolicies.filter((policy) => {
     return policy.end_date === dateStr;
   });
 
-  const dateObj = new Date(dateStr);
-
-  title.innerText =
-    `${dateObj.getFullYear()}년 ${dateObj.getMonth() + 1}월 ${dateObj.getDate()}일`;
-
   if (selected.length === 0) {
-    list.innerHTML = `
-      <p>해당 날짜 일정이 없습니다.</p>
-    `;
+    list.innerHTML = "";
     return;
   }
 
-  list.innerHTML = selected.map(policy => `
-    <div class="schedule-card">
-      <div class="schedule-time">
-        신청 마감일
-      </div>
+  list.innerHTML = selected
+    .map(
+      (policy) => `
+        <div class="schedule-card">
+          <h3>${policy.policy_name}</h3>
+          <p>${policy.description || "정책 설명이 없습니다."}</p>
 
-      <div class="schedule-title">
-        ${policy.policy_name}
-      </div>
-
-      <a class="schedule-link"
-         href="${policy.apply_url}"
-         target="_blank">
-         신청 페이지 바로가기 →
-      </a>
-    </div>
-  `).join("");
+          <button class="schedule-link" onclick="goDetail(${policy.policy_id})">
+            상세 보기
+          </button>
+        </div>
+      `
+    )
+    .join("");
 }
