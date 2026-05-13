@@ -219,7 +219,7 @@
     async function loadPageData() {
         try {
             // 서버 API 호출 (상세정보 + 리액션 + 댓글 통합)
-            const response = await fetch(`/api/policy/${POLICY_ID}`);
+            const response = await fetch(`http://localhost:3000/api/policy/${POLICY_ID}`);
             const data = await response.json();
 
             // (1) 정책 텍스트 업데이트
@@ -252,7 +252,7 @@
 
     // 3. 좋아요/싫어요 전송 [cite: 1]
     async function sendReaction(type) {
-        await fetch('/api/reaction', {
+        await fetch('http://localhost:3000/api/reaction', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -270,7 +270,7 @@
     if (!input.value) return alert("내용을 입력해주세요!");
 
     try {
-        await fetch('/api/comment', { // ✅ 경로 수정: /api/reaction -> /api/comment
+        await fetch('http://localhost:3000/api/reaction', { // ✅ 경로 수정: /api/reaction -> /api/comment
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
