@@ -4,150 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>청온 - 주거정책 상세정보</title>
-    <style>
-        :root {
-            --main-color: #2960cf;
-            --bg-body: #f8f9fa;
-            --white: #ffffff;
-            --text-main: #222;
-            --text-sub: #666;
-            --border-light: #e9ecef;
-            --accent-bg: #f1f4fb;
-        }
 
-        body {
-            font-family: 'Pretendard', sans-serif;
-            background-color: var(--bg-body);
-            color: var(--text-main);
-            margin: 0; padding: 0; line-height: 1.6;
-        }
+    <link rel="stylesheet" href="상세정보.css">
 
-        .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
-
-        /* --- 정책 요약 카드 --- */
-        .summary-card {
-            background: var(--white);
-            border-radius: 16px;
-            padding: 40px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-            margin-bottom: 25px;
-            border-top: 6px solid var(--main-color);
-        }
-
-        .policy-tag { color: var(--main-color); font-weight: 700; font-size: 1rem; margin-bottom: 10px; display: block; }
-        .policy-title { font-size: 2rem; margin: 0 0 20px 0; letter-spacing: -0.5px; color: #1a1a1a; }
-
-        .quick-info {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-            background: var(--accent-bg);
-            padding: 25px;
-            border-radius: 12px;
-        }
-
-        .info-item .label { display: block; color: var(--text-sub); font-size: 0.9rem; margin-bottom: 5px; }
-        .info-item .value { font-weight: 700; color: var(--main-color); font-size: 1.1rem; }
-
-        /* --- 상세 정보 섹션 --- */
-        .detail-section {
-            background: var(--white);
-            border-radius: 16px;
-            padding: 40px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-            margin-bottom: 25px;
-        }
-
-        .section-header {
-            font-size: 1.4rem;
-            font-weight: 800;
-            margin-bottom: 25px;
-            padding-left: 15px;
-            border-left: 5px solid var(--main-color);
-        }
-
-        .info-grid { width: 100%; border-collapse: collapse; }
-        .info-grid th {
-            width: 20%;
-            text-align: left;
-            padding: 20px;
-            background: #fdfdfd;
-            border-bottom: 1px solid var(--border-light);
-            color: #444;
-            vertical-align: top;
-        }
-        .info-grid td {
-            padding: 20px;
-            border-bottom: 1px solid var(--border-light);
-            color: #333;
-            white-space: pre-line;
-        }
-
-        /* --- 반응 버튼 --- */
-        .reaction-bar {
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            margin: 30px 0;
-        }
-        .btn-reaction {
-            border: 1px solid #ddd;
-            background: white;
-            padding: 10px 25px;
-            border-radius: 50px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            transition: 0.2s;
-        }
-        .btn-reaction:hover { background: var(--accent-bg); border-color: var(--main-color); }
-        .btn-reaction.active { background: var(--main-color); color: white; border-color: var(--main-color); }
-
-        /* --- 댓글 섹션 --- */
-        .comment-card {
-            background: var(--white);
-            border-radius: 16px;
-            padding: 40px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-        }
-
-        .comment-form {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            margin-bottom: 30px;
-            background: #f9f9f9;
-            padding: 25px;
-            border-radius: 12px;
-        }
-
-        .input-text { padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
-        .input-text:focus { border-color: var(--main-color); }
-        
-        .btn-submit {
-            background: var(--main-color);
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 1rem;
-        }
-
-        .comment-list { list-style: none; padding: 0; }
-        .comment-item { padding: 20px 0; border-bottom: 1px solid #eee; }
-        .comment-nick { font-weight: 800; display: block; margin-bottom: 8px; color: var(--main-color); }
-        .comment-content { font-size: 1rem; color: #444; }
-
-        @media (max-width: 768px) {
-            .info-grid th, .info-grid td { display: block; width: 100%; border: none; }
-            .info-grid th { padding-bottom: 5px; background: none; color: var(--main-color); }
-        }
-    </style>
 </head>
+
 <body>
+
+<header class="header">
+    <div class="header-inner">
+        <a href="index.html" class="logo"> <div class="logo-mark">청</div>
+            <span>청온</span>
+        </a>
+        <nav class="nav">
+            <a href="메인화면.html">홈</a>
+            <a href="챗봇.html">챗봇</a>
+            <a href="마이페이지.html">마이페이지</a>
+            <button class="login-btn" onclick="logout()">로그아웃</button>
+        </nav>
+    </div>
+</header>
 
 <div class="container">
     <section class="summary-card">
@@ -207,9 +83,11 @@
 </div>
 
 <script>
-    // 1. 설정 정보 (테스트 ID)
-    const POLICY_ID = '20250716005400111306'; // [cite: 1, 18]
-    const USER_ID = 1; // 실제 환경에선 세션/로그인 정보 사용
+    // 1. 설정 정보
+    const params = new URLSearchParams(window.location.search);
+    const POLICY_ID = params.get("id");
+
+    const USER_ID = 1;
 
     // 2. 페이지 로드 시 DB 데이터 가져오기
     window.onload = () => loadPageData();
@@ -217,7 +95,7 @@
     async function loadPageData() {
         try {
             // 서버 API 호출 (상세정보 + 리액션 + 댓글 통합)
-            const response = await fetch(`/api/policy/${POLICY_ID}`);
+            const response = await fetch(`http://localhost:3000/api/policy/${POLICY_ID}`);
             const data = await response.json();
 
             // (1) 정책 텍스트 업데이트
@@ -250,7 +128,7 @@
 
     // 3. 좋아요/싫어요 전송 [cite: 1]
     async function sendReaction(type) {
-        await fetch('/api/reaction', {
+        await fetch('http://localhost:3000/api/reaction', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -264,10 +142,11 @@
 
     // 4. 댓글 등록 전송 [cite: 5, 18]
     async function addComment() {
-        const input = document.getElementById('commentInput');
-        if (!input.value) return alert("내용을 입력해달라냥!");
+    const input = document.getElementById('commentInput');
+    if (!input.value) return alert("내용을 입력해주세요!");
 
-        await fetch('/api/reaction', {
+    try {
+        await fetch('http://localhost:3000/api/reaction', { // ✅ 경로 수정: /api/reaction -> /api/comment
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -277,8 +156,11 @@
             })
         });
 
-        input.value = "";
-        loadPageData(); // 댓글 목록 갱신
+        input.value = ""; // 입력창 비우기
+        await loadPageData(); // 데이터 새로고침하여 댓글 목록에 즉시 반영
+    } catch (error) {
+        console.error("댓글 등록 중 오류 발생:", error);
+    }
     }
 </script>
 

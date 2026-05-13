@@ -7,16 +7,15 @@ if (!loginUser) {
 
 let recommendedPolicies = [];
 let favoritePolicies = [];
-let reminderPolicies = [];
 let calendarPolicies = [];
 
 document.addEventListener("DOMContentLoaded", () => {
   connectMenuButtons();
   connectLogoutButton();
+  connectSortSelect();
   loadMyPageData();
 });
 
-// 왼쪽 메뉴 버튼 연결
 function connectMenuButtons() {
   const buttons = document.querySelectorAll(".menu-btn");
 
@@ -30,7 +29,6 @@ function connectMenuButtons() {
   });
 }
 
-// 로그아웃 버튼 연결
 function connectLogoutButton() {
   const logoutBtn = document.getElementById("logoutBtn");
 
@@ -46,7 +44,20 @@ function connectLogoutButton() {
   });
 }
 
-// 마이페이지 데이터 불러오기
+function connectSortSelect() {
+  const mypageSort = document.getElementById("mypageSort");
+
+  if (!mypageSort) return;
+
+  mypageSort.addEventListener("change", () => {
+    const activeBtn = document.querySelector(".menu-btn.active");
+
+    if (!activeBtn) return;
+
+    changeTab(activeBtn.dataset.tab);
+  });
+}
+
 async function loadMyPageData() {
   try {
     const response = await fetch(
@@ -62,73 +73,83 @@ async function loadMyPageData() {
 
     recommendedPolicies = data;
 
-    // 관심 정책은 나중에 bookmark 테이블 연결 예정
-    favoritePolicies = [];
+    const favoriteResponse = await fetch(
+      `http://localhost:3000/api/bookmark/${loginUser.id}`
+    );
 
-    // 마감 14일 이내 정책만 리마인더에 표시
-    reminderPolicies = data.filter((policy) => isDeadlineSoon(policy.end_date));
+    favoritePolicies = await favoriteResponse.json();
 
-    // 마감일이 있는 정책만 캘린더에 표시
     calendarPolicies = data.filter((policy) => policy.end_date);
 
-    updateSummary();
     changeTab("recommended");
-
   } catch (error) {
     console.error("마이페이지 오류:", error);
     alert("서버 연결 실패");
   }
 }
 
-// 상단 개수 업데이트
-function updateSummary() {
-  document.getElementById("recommendedCount").textContent =
-    `${recommendedPolicies.length}개`;
-
-  document.getElementById("favoriteCount").textContent =
-    `${favoritePolicies.length}개`;
-
-  document.getElementById("reminderCount").textContent =
-    `${reminderPolicies.length}개`;
-
-  document.getElementById("calendarCount").textContent =
-    `${calendarPolicies.length}개`;
-}
-
-// 탭 변경
 function changeTab(tabName) {
-  const title = document.getElementById("panelTitle");
-  const desc = document.getElementById("panelDesc");
   const contentArea = document.getElementById("contentArea");
+  const sortBox = document.querySelector(".mypage-sort");
 
   contentArea.innerHTML = "";
 
-  if (tabName === "reminder") {
-    title.textContent = "리마인더";
-    renderPolicyList(reminderPolicies, "마감 임박 정책이 없습니다.");
-  }
-
-  if (tabName === "calendar") {
-    title.textContent = "캘린더";
-    renderCalendar();
-  }
-
   if (tabName === "recommended") {
-    title.textContent = "추천 정책";
-    renderPolicyList(recommendedPolicies, "추천 정책이 없습니다.");
+    if (sortBox) sortBox.style.display = "flex";
+
+    renderPolicyList(recommendedPolicies, "추천 정책이 없습니다.", "recommended");
+    return;
   }
 
   if (tabName === "favorite") {
-    title.textContent = "관심 정책";
-    renderPolicyList(favoritePolicies, "관심 정책이 없습니다.");
+    if (sortBox) sortBox.style.display = "flex";
+
+    renderPolicyList(favoritePolicies, "관심 정책이 없습니다.", "favorite");
+    return;
+  }
+
+  if (tabName === "calendar") {
+    if (sortBox) sortBox.style.display = "none";
+
+    renderCalendar();
+    return;
   }
 }
 
-// 정책 카드 출력
-function renderPolicyList(policyList, emptyMessage) {
-  const contentArea = document.getElementById("contentArea");
+function sortPolicies(policyList) {
+  const mypageSort = document.getElementById("mypageSort");
 
-  if (policyList.length === 0) {
+  if (!mypageSort) return [...policyList];
+
+  const type = mypageSort.value;
+  const sortedList = [...policyList];
+
+  sortedList.sort((a, b) => {
+    if (type === "score") {
+      return (
+        parseInt(b.match_percent || b.score || 0) -
+        parseInt(a.match_percent || a.score || 0)
+      );
+    }
+
+    if (type === "name") {
+      return (a.policy_name || "").localeCompare(
+        b.policy_name || "",
+        "ko"
+      );
+    }
+
+    return 0;
+  });
+
+  return sortedList;
+}
+
+function renderPolicyList(policyList, emptyMessage, tabName) {
+  const contentArea = document.getElementById("contentArea");
+  const sortedPolicies = sortPolicies(policyList);
+
+  if (sortedPolicies.length === 0) {
     contentArea.innerHTML = `
       <div class="empty-box">
         <h3>${emptyMessage}</h3>
@@ -138,43 +159,209 @@ function renderPolicyList(policyList, emptyMessage) {
     return;
   }
 
-  policyList.forEach((policy) => {
+  sortedPolicies.forEach((policy) => {
     const card = document.createElement("article");
     card.className = "policy-card";
 
+    const policyId = policy.policy_id || policy.policy_id;
+
+    const alreadyBookmarked = favoritePolicies.some((item) => {
+    return String(item.policy_id).trim() === String(policyId).trim();
+    });
+
+    card.addEventListener("click", (event) => {
+  if (event.target.closest(".bookmark-btn")) {
+    return;
+  }
+
+  goDetail(policy.policy_id || policy.policy_id);
+});
+
     card.innerHTML = `
-      <div>
-        <h3>${policy.policy_name}</h3>
+    ${
+  tabName === "recommended"
+    ? `
+      <button class="bookmark-btn" type="button">
+        <img src="${alreadyBookmarked ? "img/하트.png" : "img/하트2.png"}" class="bookmark-icon" alt="북마크">
+      </button>
+    `
+    : ""
+}
+      <div class="policy-content">
+        <div class="policy-top">
+          <span class="category">
+            ${policy.category_main || policy.category || "정책"}
+          </span>
+          <span class="deadline">
+            ${getDday(policy.end_date)}
+          </span>
+        </div>
+
+        <h3>${policy.policy_name || "정책명 없음"}</h3>
+
         <p>${policy.description || "정책 설명이 없습니다."}</p>
 
         <div class="tag-row">
-          <span class="tag">${policy.region || "지역 정보 없음"}</span>
-          <span class="tag">${policy.category_main || policy.category || "정책"}</span>
-          <span class="tag">${policy.housing_type || "주거"}</span>
+          <span>${policy.region || "지역 정보 없음"}</span>
+          <span>${policy.category_main || policy.category || "정책"}</span>
+          <span>${policy.housing_type || "주거"}</span>
         </div>
-
-        <p class="reason">
-          추천 이유: ${policy.reason || "조건 기반으로 추천되었습니다."}
-        </p>
       </div>
 
-      <div class="card-right">
-        <span class="d-day">${getDday(policy.end_date)}</span>
-        <strong class="match-score">${policy.match_percent || policy.score || 0}%</strong>
-        <button onclick="openPolicy('${policy.apply_url || ""}')">신청 보기</button>
+      <div class="score-box">
+        
+
+        ${
+          tabName === "favorite"
+            ? `
+              <button class="delete-btn" onclick="removeBookmark(event, ${policy.bookmark_id})">
+                삭제
+              </button>
+            `
+            : ""
+        }
       </div>
     `;
 
     contentArea.appendChild(card);
+    const bookmarkBtn = card.querySelector(".bookmark-btn");
+    const bookmarkIcon = card.querySelector(".bookmark-icon");
+
+    if (bookmarkBtn && bookmarkIcon) {
+      let isBookmarked = false;
+
+      bookmarkBtn.addEventListener("click", async (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+
+  const policyId = policy.policy_id || policy.policy_idd;
+
+  const isBookmarked = bookmarkIcon.src.includes("하트2.png");
+
+  try {
+
+    // 현재 빈 하트면 -> 추가
+    if (!isBookmarked) {
+
+  bookmarkIcon.src = "img/하트.png";
+
+  const response = await fetch("http://localhost:3000/api/bookmark", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      users_id: loginUser.id,
+      policy_id: policyId,
+    }),
+  });
+
+  if (!response.ok) {
+    bookmarkIcon.src = "img/하트2.png";
+    alert("관심 정책 추가 실패");
+    return;
+  }
+
+  // 추가된 북마크 다시 불러오기
+  const favoriteResponse = await fetch(
+    `http://localhost:3000/api/bookmark/${loginUser.id}`
+  );
+
+  favoritePolicies = await favoriteResponse.json();
+}
+
+    // 현재 빨간 하트면 -> 삭제
+    else {
+
+      bookmarkIcon.src = "img/하트2.png";
+
+      const response = await fetch("http://localhost:3000/api/bookmark", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          users_id: loginUser.id,
+          policy_id: policyId,
+        }),
+      });
+
+      if (!response.ok) {
+        bookmarkIcon.src = "img/하트.png";
+        alert("관심 정책 삭제 실패");
+        return;
+      }
+
+      favoritePolicies = favoritePolicies.filter((item) => {
+        return Number(item.policy_id || item.id) !== Number(policyId);
+      });
+    }
+
+  } catch (error) {
+
+    console.error("북마크 오류:", error);
+
+    alert("서버 연결 실패");
+  }
+});
+}
   });
 }
 
-// 캘린더 출력
+
+async function removeBookmark(event, bookmarkId) {
+  event.stopPropagation();
+
+  console.log("삭제 요청 bookmark_id:", bookmarkId);
+
+  if (!bookmarkId) {
+    alert("삭제할 북마크 번호가 없습니다. 서버에서 bookmark_id를 보내는지 확인해주세요.");
+    return;
+  }
+
+  if (!confirm("관심 정책에서 삭제할까요?")) {
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      `http://localhost:3000/api/bookmark/${bookmarkId}`,
+      {
+        method: "DELETE",
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      alert(data.message || "삭제 실패");
+      return;
+    }
+
+    favoritePolicies = favoritePolicies.filter((policy) => {
+      return Number(policy.bookmark_id) !== Number(bookmarkId);
+    });
+
+    changeTab("favorite");
+  } catch (error) {
+    console.error("관심 정책 삭제 오류:", error);
+    alert("서버 연결 실패");
+  }
+}
+
+function goDetail(policyId) {
+  window.location.href = `상세정보.html?id=${policyId}`;
+}
+
 function renderCalendar() {
   const contentArea = document.getElementById("contentArea");
 
   contentArea.innerHTML = `
     <div id="calendar"></div>
+
+    <div id="selectedSchedule" class="selected-schedule">
+      <div id="scheduleList"></div>
+    </div>
   `;
 
   const calendarEl = document.getElementById("calendar");
@@ -184,6 +371,7 @@ function renderCalendar() {
       title: policy.policy_name,
       start: policy.end_date,
       extendedProps: {
+        policy_id: policy.policy_id,
         apply_url: policy.apply_url,
       },
     };
@@ -195,25 +383,28 @@ function renderCalendar() {
     height: 600,
     events: events,
 
-    dateClick: function(info) {
-    showSchedule(info.dateStr);
-  },
+    dateClick: function (info) {
+      showSchedule(info.dateStr);
+    },
 
-  eventClick: function(info) {
-    showSchedule(info.event.startStr);
-  }
-
+    eventClick: function (info) {
+      const policyId = info.event.extendedProps.policy_id;
+      window.location.href = `상세정보.html?id=${policyId}`;
+    },
   });
 
   calendar.render();
 }
 
-// D-day 계산
 function getDday(endDate) {
   if (!endDate) return "상시";
 
   const today = new Date();
   const end = new Date(endDate);
+
+  if (Number.isNaN(end.getTime())) {
+    return "상시";
+  }
 
   today.setHours(0, 0, 0, 0);
   end.setHours(0, 0, 0, 0);
@@ -227,67 +418,30 @@ function getDday(endDate) {
   return `D-${day}`;
 }
 
-// 마감 임박 여부 확인
-function isDeadlineSoon(endDate) {
-  if (!endDate) return false;
-
-  const today = new Date();
-  const end = new Date(endDate);
-
-  today.setHours(0, 0, 0, 0);
-  end.setHours(0, 0, 0, 0);
-
-  const diff = end - today;
-  const day = Math.ceil(diff / (1000 * 60 * 60 * 24));
-
-  return day >= 0 && day <= 14;
-}
-
-// 신청 링크 열기
-function openPolicy(url) {
-  if (!url) {
-    alert("신청 링크가 없습니다.");
-    return;
-  }
-
-  window.open(url, "_blank");
-}
-
 function showSchedule(dateStr) {
-  const title = document.querySelector(".selected-schedule h3");
   const list = document.getElementById("scheduleList");
 
-  const selected = calendarPolicies.filter(policy => {
+  const selected = calendarPolicies.filter((policy) => {
     return policy.end_date === dateStr;
   });
 
-  const dateObj = new Date(dateStr);
-
-  title.innerText =
-    `${dateObj.getFullYear()}년 ${dateObj.getMonth() + 1}월 ${dateObj.getDate()}일`;
-
   if (selected.length === 0) {
-    list.innerHTML = `
-      <p>해당 날짜 일정이 없습니다.</p>
-    `;
+    list.innerHTML = "";
     return;
   }
 
-  list.innerHTML = selected.map(policy => `
-    <div class="schedule-card">
-      <div class="schedule-time">
-        신청 마감일
-      </div>
+  list.innerHTML = selected
+    .map(
+      (policy) => `
+        <div class="schedule-card">
+          <h3>${policy.policy_name}</h3>
+          <p>${policy.description || "정책 설명이 없습니다."}</p>
 
-      <div class="schedule-title">
-        ${policy.policy_name}
-      </div>
-
-      <a class="schedule-link"
-         href="${policy.apply_url}"
-         target="_blank">
-         신청 페이지 바로가기 →
-      </a>
-    </div>
-  `).join("");
+          <button class="schedule-link" onclick="goDetail(${policy.policy_id})">
+            상세 보기
+          </button>
+        </div>
+      `
+    )
+    .join("");
 }
