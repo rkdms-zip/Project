@@ -289,47 +289,69 @@ app.get("/api/recommendations/:users_id", (req, res) => {
   const users_id = req.params.users_id;
 
   const sql = `
-    SELECT
-      p.policy_id AS policy_id,
-      p.policy_name AS title,
-      p.description AS description,
-      p.region AS region,
-      p.category AS category,
-      p.end_date AS end_date,
-      p.apply_url AS apply_url,
+  SELECT
+    p.policy_id AS policy_id,
+    p.policy_name AS title,
+    p.description AS description,
+    p.region AS region,
+    p.category AS category,
+    p.end_date AS end_date,
+    p.apply_url AS apply_url,
 
-      CASE
-        WHEN p.end_date IS NULL THEN '상시'
-        ELSE DATE_FORMAT(p.end_date, '%Y-%m-%d')
-      END AS deadlineText,
+    CASE
+      WHEN p.end_date IS NULL OR TRIM(p.end_date) = '' THEN '상시'
+      WHEN p.end_date REGEXP '^[0-9]{8}$'
+        THEN DATE_FORMAT(STR_TO_DATE(p.end_date, '%Y%m%d'), '%Y-%m-%d')
+      WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+        THEN p.end_date
+      ELSE '상시'
+    END AS deadlineText,
 
-      CASE
-        WHEN u.region LIKE CONCAT('%', p.region, '%') THEN 30
-        ELSE 0
-      END
-      +
-      CASE
-        WHEN u.age BETWEEN p.min_age AND p.max_age THEN 30
-        ELSE 0
-      END
-      +
-      CASE
-        WHEN p.max_income IS NULL OR u.income <= p.max_income THEN 40
-        ELSE 0
-      END AS score,
+    CASE
+      WHEN p.region IS NOT NULL
+       AND u.region IS NOT NULL
+       AND p.region NOT LIKE CONCAT('%', u.region, '%')
+       AND u.region NOT LIKE CONCAT('%', p.region, '%')
+      THEN 0
 
-      '지역, 연령, 소득 조건을 기준으로 계산됨' AS reason
+      WHEN (p.min_age IS NOT NULL AND u.age < p.min_age)
+        OR (p.max_age IS NOT NULL AND u.age > p.max_age)
+      THEN 0
 
-    FROM user_conditions u
-    JOIN policy p
-    WHERE u.users_id = ?
+      ELSE
+        (
+          CASE
+            WHEN (p.min_age IS NULL OR u.age >= p.min_age)
+             AND (p.max_age IS NULL OR u.age <= p.max_age)
+            THEN 30 ELSE 0
+          END
+          +
+          CASE
+            WHEN p.max_income IS NULL OR p.max_income = 0 OR u.income <= p.max_income
+            THEN 40 ELSE 0
+          END
+          +
+          CASE
+            WHEN p.category = '주거지원' THEN 30
+            ELSE 0
+          END
+        )
+    END AS score,
+
+    '지역, 연령, 소득 조건을 기준으로 계산됨' AS reason
+
+  FROM user_conditions u
+  JOIN policy p
+  WHERE u.users_id = ?
     AND u.condition_id = (
       SELECT MAX(condition_id)
       FROM user_conditions
       WHERE users_id = ?
     )
-    ORDER BY score DESC
-  `;
+
+  HAVING score > 0
+  ORDER BY score DESC
+`;
 
   db.query(sql, [users_id, users_id], (err, result) => {
     if (err) {
