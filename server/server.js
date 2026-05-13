@@ -17,7 +17,7 @@ app.use(express.static(path.join(__dirname, "../화면")));
 // DB 연결
 const db = mysql.createConnection({
   host: "localhost",
-  user: "root",
+  user: "cheongon",
   password: "manager",
   database: "cheongon",
 });

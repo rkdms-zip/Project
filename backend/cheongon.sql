@@ -3547,7 +3547,7 @@ FOREIGN KEY (policy_id)
 REFERENCES policy(policy_id);
 
 
--- coment 테이블 데이터를 reaction 테이블에 옮김
+-- comment 테이블 데이터를 reaction 테이블에 옮김
 UPDATE policy_reaction pr
 JOIN policy_comment pc
 ON pr.policy_id = pc.policy_id
@@ -3578,3 +3578,117 @@ SELECT
 FROM policy_reaction
 GROUP BY policy_id;
 
+-- 리액션 테이블에 댓글 칼럼 추가
+ALTER TABLE policy_reaction
+ADD COLUMN comment_text TEXT;
+
+-- comment 테이블 데이터를 reaction 테이블에 옮김
+UPDATE policy_reaction pr
+JOIN policy_comment pc
+ON pr.policy_id = pc.policy_id
+AND pr.users_id = pc.users_id
+SET pr.comment_text = pc.comment_text;
+
+-- 확인
+SELECT *
+FROM policy_reaction
+WHERE comment_text IS NOT NULL;
+
+-- 댓글 테이블 삭제
+DROP TABLE policy_comment;
+
+-- users_id, policy_id 외래키로 추가
+ALTER TABLE policy_reaction
+ADD CONSTRAINT fk_reaction_user
+FOREIGN KEY (users_id)
+REFERENCES users(users_id),
+
+ADD CONSTRAINT fk_reaction_policy
+FOREIGN KEY (policy_id)
+REFERENCES policy(policy_id);
+
+-- 점수 매칭 + 거주지,나이 불일치 >> 0점
+SELECT 
+    p.policy_id,
+    p.policy_name,
+    p.region,
+    p.min_age,
+    p.max_age,
+    p.min_income,
+    p.max_income,
+    p.housing_type,
+
+    CASE
+        -- 거주지 불일치 → 0점
+        WHEN p.region NOT LIKE '%울산%' THEN 0
+
+        -- 나이 불일치 → 0점
+        WHEN (p.min_age IS NOT NULL AND 18 < p.min_age)
+          OR (p.max_age IS NOT NULL AND 18 > p.max_age)
+        THEN 0
+
+        -- 조건 통과 시 점수 계산
+        ELSE
+        (
+            -- 나이 점수
+            (CASE 
+                WHEN (p.min_age IS NULL OR p.min_age <= 18)
+                 AND (p.max_age IS NULL OR p.max_age >= 18)
+                THEN 1 ELSE 0 END)
+
+            +
+
+            -- 소득 점수
+            (CASE 
+                WHEN (p.min_income IS NULL OR p.min_income <= 3000)
+                 AND (p.max_income IS NULL OR p.max_income >= 3000)
+                THEN 1 ELSE 0 END)
+
+            +
+
+            -- 주거 유형 점수
+            (CASE 
+                WHEN p.housing_type = '월세' THEN 1
+                ELSE 0
+            END)
+        )
+    END AS score
+
+FROM policy p
+
+WHERE
+    -- 주거 정책만
+    p.housing_type IS NOT NULL
+
+    -- 진행중 정책만
+    AND (
+        CASE 
+            WHEN p.start_date REGEXP '^[0-9]{8}$'
+                THEN STR_TO_DATE(p.start_date, '%Y%m%d')
+            WHEN p.start_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.start_date, '%Y-%m-%d')
+        END
+    ) <= CURDATE()
+
+    AND (
+        CASE
+            WHEN p.end_date REGEXP '^[0-9]{8}$'
+                THEN STR_TO_DATE(p.end_date, '%Y%m%d')
+            WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                THEN STR_TO_DATE(p.end_date, '%Y-%m-%d')
+            ELSE '9999-12-31'
+        END
+    ) >= CURDATE()
+
+HAVING score > 0
+
+ORDER BY score DESC
+LIMIT 10;
+
+CREATE TABLE comment (
+  comment_id INT AUTO_INCREMENT PRIMARY KEY,
+  policy_id VARCHAR(50),
+  users_id INT,
+  comment_text TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
