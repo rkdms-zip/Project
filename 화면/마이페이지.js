@@ -209,9 +209,7 @@ function renderPolicyList(policyList, emptyMessage, tabName) {
       </div>
 
       <div class="score-box">
-        <div class="score">
-          ${parseInt(policy.match_percent || policy.score || 0)}점
-        </div>
+        
 
         ${
           tabName === "favorite"
