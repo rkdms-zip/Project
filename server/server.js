@@ -153,7 +153,8 @@ app.get("/api/policy/:policy_id", (req, res) => {
     }
 
     const policy = result[0];
-    // 좋아요/싫어요 조회
+
+    // 좋아요 / 싫어요 조회
     const statsSql = `
       SELECT
         SUM(CASE WHEN reaction = 'like' THEN 1 ELSE 0 END) AS likes,
@@ -174,6 +175,7 @@ app.get("/api/policy/:policy_id", (req, res) => {
       // 댓글 조회
       const commentSql = `
         SELECT
+          c.comment_id,
           c.comment_text,
           u.name AS nick
         FROM comment c
@@ -192,32 +194,43 @@ app.get("/api/policy/:policy_id", (req, res) => {
           });
         }
 
-  
-      res.json({
-        policy: {
-          title: policy.policy_name,
-          period: `${policy.start_date || "-"} ~ ${policy.end_date || "상시"}`,
-          benefit: policy.support_content || "-",
-          summary: policy.description || "-",
-          target: `
-  지역: ${policy.region || "-"}
-  카테고리: ${policy.category || "-"}
-  기관: ${policy.organization || "-"}
-          `,
-        },
+        res.json({
+          policy: {
+            policy_id: policy.policy_id,
 
-        stats: {
-          likes: statsResult[0].likes || 0,
-          dislikes: statsResult[0].dislikes || 0,
-        },
+            title: policy.policy_name || "-",
 
-        comments: commentResult || [],
+            period:
+              `${policy.start_date || "-"} ~ ${policy.end_date || "상시"}`,
+
+            organization: policy.organization || "-",
+
+            min_age: policy.min_age,
+
+            max_age: policy.max_age,
+
+            description: policy.description || "-",
+
+            support_content: policy.support_content || "-",
+
+            apply_url: policy.apply_url || "",
+
+            category: policy.category || "-",
+
+            region: policy.region || "-",
+          },
+
+          stats: {
+            likes: statsResult[0].likes || 0,
+            dislikes: statsResult[0].dislikes || 0,
+          },
+
+          comments: commentResult || [],
+        });
       });
     });
   });
-  });
 });
-
 
 // 사용자 조건 저장
 app.post("/api/user-conditions", (req, res) => {

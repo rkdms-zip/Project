@@ -36,28 +36,39 @@
                 <span class="value" id="policyNum">-</span>
             </div>
             <div class="info-item">
-                <span class="label">신청 기간</span>
+                <span class="label">정책 기간</span>
                 <span class="value" id="applyPeriod">-</span>
             </div>
             <div class="info-item">
-                <span class="label">지원 혜택</span>
-                <span class="value" id="benefitInfo">-</span>
+                <span class="label">신청 링크</span>
+                <span class="value">
+                    <a id="applyLink" href="#" target="_blank" style="color:#2960cf;">바로가기 →</a>
+                </span>
             </div>
         </div>
+
     </section>
 
     <section class="detail-section">
         <div class="section-header">정책 상세 내용</div>
         <table class="info-grid">
             <tr>
-                <th>정책 요약</th>
-                <td id="policySummary">-</td>
+                <th>지원 기관</th>
+                <td id="organization">-</td>
             </tr>
             <tr>
-                <th>신청 자격</th>
-                <td id="policyTarget">-</td>
+                <th>지원 나이</th>
+                <td id="ageRange">-</td>
             </tr>
-            </table>
+            <tr>
+                <th>지원 내용</th>
+                <td id="description">-</td>
+            </tr>
+            <tr>
+                <th>상세 정보</th>
+                <td id="supportContent">-</td>
+            </tr>
+        </table>
 
         <div class="reaction-bar">
             <button class="btn-reaction" onclick="sendReaction('like')">
@@ -81,113 +92,6 @@
             </ul>
     </section>
 </div>
-
-<script>
-    // 1. 설정 정보
-    const params = new URLSearchParams(window.location.search);
-    const POLICY_ID = params.get("id");
-
-   const loginUser = JSON.parse(localStorage.getItem("loginUser"));
-    const USER_ID = loginUser ? loginUser.id : null;
-
-    // 2. 페이지 로드 시 DB 데이터 가져오기
-    window.onload = () => loadPageData();
-
-    async function loadPageData() {
-        try {
-            // 서버 API 호출 (상세정보 + 리액션 + 댓글 통합)
-            const response = await fetch(`http://localhost:3000/api/policy/${POLICY_ID}`);
-            const data = await response.json();
-
-            // (1) 정책 텍스트 업데이트
-            if (data.policy) {
-                document.getElementById('policyTitle').innerText = data.policy.title;
-                document.getElementById('policyNum').innerText = POLICY_ID;
-                document.getElementById('applyPeriod').innerText = data.policy.period;
-                document.getElementById('benefitInfo').innerText = data.policy.benefit;
-                document.getElementById('policySummary').innerText = data.policy.summary;
-                document.getElementById('policyTarget').innerText = data.policy.target;
-            }
-
-            // (2) 좋아요/싫어요 카운트 업데이트 [cite: 4]
-            document.getElementById('likeCount').innerText = data.stats.likes || 0;
-            document.getElementById('dislikeCount').innerText = data.stats.dislikes || 0;
-
-            // (3) 댓글 목록 렌더링 [cite: 19]
-            const list = document.getElementById('commentList');
-            list.innerHTML = data.comments.map(c => `
-                <li class="comment-item">
-                    <span class="comment-nick">${c.nick}</span>
-                    <span class="comment-content">${c.comment_text}</span>
-                    <button class="delete-btn" onclick="deleteComment(event, ${c.comment_id})">삭제</button>
-                </li>
-            `).join('');
-
-        } catch (error) {
-            console.error("데이터 로딩 실패:", error);
-        }
-    }
-
-    // 3. 좋아요/싫어요 전송 [cite: 1]
-    async function sendReaction(type) {
-        await fetch('http://localhost:3000/api/reaction', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                policy_id: POLICY_ID,
-                users_id: USER_ID,
-                reaction: type
-            })
-        });
-        loadPageData();
-    }
-
-    // 4. 댓글 등록 전송 [cite: 5, 18]
-    async function addComment() {
-    const input = document.getElementById('commentInput');
-    if (!input.value) return alert("내용을 입력해주세요!");
-
-    try {
-        await fetch('http://localhost:3000/api/comment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                policy_id: POLICY_ID,
-                users_id: USER_ID,
-                comment_text: input.value
-            })
-        });
-
-        input.value = ""; // 입력창 비우기
-        await loadPageData(); // 데이터 새로고침하여 댓글 목록에 즉시 반영
-    } catch (error) {
-        console.error("댓글 등록 중 오류 발생:", error);
-    }
-    }
-
-    //댓글삭제
-    async function deleteComment(event, commentId) {
-    event.stopPropagation();
-
-    if (!confirm("댓글을 삭제할까요?")) return;
-
-    try {
-        const response = await fetch(`http://localhost:3000/api/comment/${commentId}`, {
-            method: 'DELETE'
-        });
-
-        if (!response.ok) {
-            alert("삭제 실패");
-            return;
-        }
-
-        await loadPageData();
-    } catch (error) {
-        console.error("댓글 삭제 오류:", error);
-        alert("서버 연결 실패");
-    }
-}
-</script>
-
+<script src="상세정보.js"></script>
 </body>
 </html>
