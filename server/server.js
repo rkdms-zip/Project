@@ -664,6 +664,38 @@ app.post("/api/comment", (req, res) => {
   });
 });
 
+// 댓글 삭제
+app.delete("/api/comment/:comment_id", (req, res) => {
+
+  const { comment_id } = req.params;
+
+  const sql = `
+    DELETE FROM comment
+    WHERE comment_id = ?
+  `;
+
+  db.query(sql, [comment_id], (err, result) => {
+
+    if (err) {
+      console.error("댓글 삭제 오류:", err);
+
+      return res.status(500).json({
+        message: "댓글 삭제 실패",
+      });
+    }
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        message: "댓글 없음",
+      });
+    }
+
+    res.json({
+      message: "댓글 삭제 성공",
+    });
+  });
+});
+
 
 //챗봇
 // [학습 단계]
