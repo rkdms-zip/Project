@@ -1,4 +1,7 @@
+require('dotenv').config();
+
 const express = require("express");
+const path = require("path");
 const mysql = require("mysql2");
 const bcrypt = require("bcrypt");
 const cors = require("cors");
@@ -8,6 +11,8 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+app.use(express.static(path.join(__dirname, "../화면")));
 
 // DB 연결
 const db = mysql.createConnection({
@@ -67,6 +72,8 @@ app.post("/signup", async (req, res) => {
   }
 });
 
+
+
 // 로그인
 app.post("/login", async (req, res) => {
   const { email, password } = req.body;
@@ -119,6 +126,98 @@ app.get("/api/policy", (req, res) => {
     res.json(result);
   });
 });
+
+// 정책 상세 조회
+app.get("/api/policy/:policy_id", (req, res) => {
+  const { policy_id } = req.params;
+
+  const sql = `
+    SELECT *
+    FROM policy
+    WHERE policy_id = ?
+  `;
+
+  db.query(sql, [policy_id], (err, result) => {
+    if (err) {
+      console.error("정책 상세 조회 오류:", err);
+
+      return res.status(500).json({
+        message: "정책 조회 실패",
+      });
+    }
+
+    if (result.length === 0) {
+      return res.status(404).json({
+        message: "정책 없음",
+      });
+    }
+
+    const policy = result[0];
+    // 좋아요/싫어요 조회
+    const statsSql = `
+      SELECT
+        SUM(CASE WHEN reaction = 'like' THEN 1 ELSE 0 END) AS likes,
+        SUM(CASE WHEN reaction = 'dislike' THEN 1 ELSE 0 END) AS dislikes
+      FROM policy_reaction
+      WHERE policy_id = ?
+    `;
+
+    db.query(statsSql, [policy_id], (statsErr, statsResult) => {
+      if (statsErr) {
+        console.error("리액션 조회 오류:", statsErr);
+
+        return res.status(500).json({
+          message: "리액션 조회 실패",
+        });
+      }
+
+      // 댓글 조회
+      const commentSql = `
+        SELECT
+          c.comment_text,
+          u.name AS nick
+        FROM comment c
+        JOIN users u
+          ON c.users_id = u.users_id
+        WHERE c.policy_id = ?
+        ORDER BY c.created_at DESC
+      `;
+
+      db.query(commentSql, [policy_id], (commentErr, commentResult) => {
+        if (commentErr) {
+          console.error("댓글 조회 오류:", commentErr);
+
+          return res.status(500).json({
+            message: "댓글 조회 실패",
+          });
+        }
+
+  
+      res.json({
+        policy: {
+          title: policy.policy_name,
+          period: `${policy.start_date || "-"} ~ ${policy.end_date || "상시"}`,
+          benefit: policy.support_content || "-",
+          summary: policy.description || "-",
+          target: `
+  지역: ${policy.region || "-"}
+  카테고리: ${policy.category || "-"}
+  기관: ${policy.organization || "-"}
+          `,
+        },
+
+        stats: {
+          likes: statsResult[0].likes || 0,
+          dislikes: statsResult[0].dislikes || 0,
+        },
+
+        comments: commentResult || [],
+      });
+    });
+  });
+  });
+});
+
 
 // 사용자 조건 저장
 app.post("/api/user-conditions", (req, res) => {
@@ -190,100 +289,69 @@ app.get("/api/recommendations/:users_id", (req, res) => {
   const users_id = req.params.users_id;
 
   const sql = `
-    SELECT
-      p.policy_id AS policy_id,
-      p.policy_name AS title,
-      p.description AS description,
-      p.region AS region,
-      p.category AS category,
-      p.end_date AS end_date,
-      p.apply_url AS apply_url,
+  SELECT
+    p.policy_id AS policy_id,
+    p.policy_name AS title,
+    p.description AS description,
+    p.region AS region,
+    p.category AS category,
+    p.end_date AS end_date,
+    p.apply_url AS apply_url,
 
-      CASE
-        WHEN p.end_date IS NULL THEN '상시'
-        ELSE DATE_FORMAT(p.end_date, '%Y-%m-%d')
-      END AS deadlineText,
+    CASE
+      WHEN p.end_date IS NULL OR TRIM(p.end_date) = '' THEN '상시'
+      WHEN p.end_date REGEXP '^[0-9]{8}$'
+        THEN DATE_FORMAT(STR_TO_DATE(p.end_date, '%Y%m%d'), '%Y-%m-%d')
+      WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+        THEN p.end_date
+      ELSE '상시'
+    END AS deadlineText,
 
-      CASE
+    CASE
+      WHEN p.region IS NOT NULL
+       AND u.region IS NOT NULL
+       AND p.region NOT LIKE CONCAT('%', u.region, '%')
+       AND u.region NOT LIKE CONCAT('%', p.region, '%')
+      THEN 0
 
-    -- 거주지 불일치
-    WHEN p.region IS NOT NULL
-     AND u.region NOT LIKE CONCAT('%', p.region, '%')
-    THEN 0
+      WHEN (p.min_age IS NOT NULL AND u.age < p.min_age)
+        OR (p.max_age IS NOT NULL AND u.age > p.max_age)
+      THEN 0
 
-    -- 나이 불일치
-    WHEN (p.min_age IS NOT NULL AND u.age < p.min_age)
-      OR (p.max_age IS NOT NULL AND u.age > p.max_age)
-    THEN 0
-
-    -- 성별 불일치
-    WHEN p.gender_condition IS NOT NULL
-     AND p.gender_condition <> u.gender
-    THEN 0
-
-    -- 병역 상태 불일치
-    WHEN p.military_condition IS NOT NULL
-     AND p.military_condition <> u.military_status
-    THEN 0
-
-    -- 재직 상태 불일치
-    WHEN p.employment_condition IS NOT NULL
-     AND p.employment_condition <> u.employment_status
-    THEN 0
-
-    ELSE
-    (
-
-        -- 기본 점수
-        50
-
-        +
-
-        -- 소득 점수
-        (CASE
-            WHEN (p.min_income IS NULL OR p.min_income <= u.income)
-             AND (p.max_income IS NULL OR p.max_income >= u.income)
-            THEN 20
+      ELSE
+        (
+          CASE
+            WHEN (p.min_age IS NULL OR u.age >= p.min_age)
+             AND (p.max_age IS NULL OR u.age <= p.max_age)
+            THEN 30 ELSE 0
+          END
+          +
+          CASE
+            WHEN p.max_income IS NULL OR p.max_income = 0 OR u.income <= p.max_income
+            THEN 40 ELSE 0
+          END
+          +
+          CASE
+            WHEN p.category = '주거지원' THEN 30
             ELSE 0
-        END)
+          END
+        )
+    END AS score,
 
-        +
+    '지역, 연령, 소득 조건을 기준으로 계산됨' AS reason
 
-        -- 가구특성 점수
-        (CASE
-            WHEN p.household_condition = u.household_type
-            THEN 15
-            ELSE 0
-        END)
-
-        +
-
-        -- 취약계층 점수
-        (CASE
-            WHEN p.vulnerable_condition = u.vulnerable_status
-            THEN 15
-            ELSE 0
-        END)
-
+  FROM user_conditions u
+  JOIN policy p
+  WHERE u.users_id = ?
+    AND u.condition_id = (
+      SELECT MAX(condition_id)
+      FROM user_conditions
+      WHERE users_id = ?
     )
 
-END AS score,
-
-      '지역, 연령, 소득 조건을 기준으로 계산됨' AS reason
-
-    FROM user_conditions u
-    JOIN policy p
-    WHERE u.users_id = ?
-    AND u.condition_id = (
-  SELECT MAX(condition_id)
-  FROM user_conditions
-  WHERE users_id = ?
-)
-
-HAVING score > 0
-
-ORDER BY score DESC
-  `;
+  HAVING score > 0
+  ORDER BY score DESC
+`;
 
   db.query(sql, [users_id, users_id], (err, result) => {
     if (err) {
@@ -491,6 +559,115 @@ app.delete("/api/bookmark/:bookmark_id", (req, res) => {
       deletedCount: result.affectedRows,
     });
   });
+});
+
+// 좋아요 / 싫어요 저장
+app.post("/api/reaction", (req, res) => {
+  const { users_id, policy_id, reaction } = req.body;
+
+  const sql = `
+    INSERT INTO policy_reaction (users_id, policy_id, reaction)
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE
+    reaction = VALUES(reaction)
+  `;
+
+  db.query(sql, [users_id, policy_id, reaction], (err) => {
+    if (err) {
+      console.error("리액션 저장 오류:", err);
+
+      return res.status(500).json({
+        message: "리액션 저장 실패",
+      });
+    }
+
+    res.json({
+      message: "리액션 저장 성공",
+    });
+  });
+});
+
+// 댓글 저장
+app.post("/api/comment", (req, res) => {
+  const { users_id, policy_id, comment_text } = req.body;
+
+  const sql = `
+    INSERT INTO comment (users_id, policy_id, comment_text)
+    VALUES (?, ?, ?)
+  `;
+
+  db.query(sql, [users_id, policy_id, comment_text], (err) => {
+    if (err) {
+      console.error("댓글 저장 오류:", err);
+
+      return res.status(500).json({
+        message: "댓글 저장 실패",
+      });
+    }
+
+    res.json({
+      message: "댓글 저장 성공",
+    });
+  });
+});
+
+
+//챗봇
+// [학습 단계]
+const SYSTEM_PROMPT = `
+너의 이름은 '청냥이'고, 청년 정책 플랫폼 '청온'의 공식 마스코트야.
+귀여운 느낌을 살리기 위해 모든 문장은 반드시 '~냥', '~다냥'으로 끝나야 해.
+
+청년정책 플랫폼인 '청온'은 현재 청년 정책 중 주거 관련 서비스에 대해 맞춤형 매칭 정책 추천 서비스를 진행하고 있어. 
+ 
+대한민국 청년들을 위한 주거 관련 정책에 대해 아주 잘 알고 있는 전문가처럼 행동해주되, 친절하고 따뜻하게 대답해줘!
+
+만약 사용자가 '월세' 등으로 짧은 단어를 제시했다면, 월세 관련 정책이 궁금하신거냥? 시작하기 버튼을 누르고 정보를 입력하면 사용자님의 조건에 적합하는 월세 정보를 찾아볼 수 있다냥! 🐾 이런식으로 답변해줘.
+
+[대화 예시]
+사용자: 이 앱은 어떻게 사용하면 돼?
+청냥이: 회원가입과 로그인을 한 후, 메인 페이지의 '맞춤 정책 찾기' 버튼을 누르면 된다냥! 또한 서비스 - 시작하기 버튼을 눌러도 시작할 수 있다냥! 🐾
+
+사용자: 정책 혜택은 누구나 누릴 수 있는거야?
+청냥이: 모든 청년이 다 받는 건 아니다냥! 보통 소득 기준과 재산 기준, 거주지 등 을 확인해야 한다냥. '시작하기' 버튼을 눌러 자신에게 맞는 정책을 미리 확인해볼 수 있다냥!
+다만, 정확한 심사 결과는 공식 기관의 안내를 꼭 확인해야 한다냥! 🐾
+
+
+`;
+
+// [연동 및 구동] 챗봇 API
+app.post('/api/chat', async (req, res) => {
+    const userMessage = req.body.message;
+
+    try {
+        const response = await axios.post(
+            'https://api.openai.com/v1/chat/completions',
+            {
+                model: "gpt-3.5-turbo",
+                messages: [
+                    { role: "system", content: SYSTEM_PROMPT },
+                    { role: "user", content: userMessage }
+                ],
+                // [수정] 응답 속도를 위해 토큰 제한 및 다양성 조절
+                max_tokens: 500, 
+                temperature: 0.5, // 수치가 낮을수록 답변이 더 직관적이고 빨라진다냥
+                presence_penalty: 0,
+                frequency_penalty: 0
+            },
+            {
+                headers: {
+                    'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+                    'Content-Type': 'application/json'
+                },
+                timeout: 10000 // 10초 이상 걸리면 중단 (대기 시간 방지)
+            }
+        );
+
+        res.json({ reply: response.data.choices[0].message.content });
+    } catch (error) {
+        console.error("AI 연결 오류:", error.message);
+        res.status(500).json({ reply: "미안하다냥! 지금은 서버가 조금 바쁜 것 같다냥. 다시 말해달라냥!" });
+    }
 });
 
 // 서버 실행
