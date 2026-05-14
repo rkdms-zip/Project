@@ -39,8 +39,11 @@ async function loadPageData() {
                 data.policy.policy_id || "-";
 
             // 정책 기간
+            const period = data.policy.period || "";
+            const trimmed = period.replace(/~/g, "").trim();
             document.getElementById('applyPeriod').innerText =
-                data.policy.period || "-";
+                trimmed === "" ? "상시" : period;
+
 
             // 나이
             const minAge = data.policy.min_age;
