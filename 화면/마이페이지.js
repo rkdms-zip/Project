@@ -101,19 +101,20 @@ function changeTab(tabName) {
     return;
   }
 
-  if (tabName === "favorite") {
-    if (sortBox) sortBox.style.display = "flex";
-
-    renderPolicyList(favoritePolicies, "관심 정책이 없습니다.", "favorite");
-    return;
-  }
-
   if (tabName === "calendar") {
     if (sortBox) sortBox.style.display = "none";
 
     renderCalendar();
     return;
   }
+
+   if (tabName === "favorite") {
+    if (sortBox) sortBox.style.display = "flex";
+
+    renderPolicyList(favoritePolicies, "관심 정책이 없습니다.", "favorite");
+    return;
+  }
+
 }
 
 function sortPolicies(policyList) {
