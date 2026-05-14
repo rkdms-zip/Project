@@ -87,7 +87,8 @@
     const params = new URLSearchParams(window.location.search);
     const POLICY_ID = params.get("id");
 
-    const USER_ID = 1;
+   const loginUser = JSON.parse(localStorage.getItem("loginUser"));
+    const USER_ID = loginUser ? loginUser.id : null;
 
     // 2. 페이지 로드 시 DB 데이터 가져오기
     window.onload = () => loadPageData();
@@ -118,6 +119,7 @@
                 <li class="comment-item">
                     <span class="comment-nick">${c.nick}</span>
                     <span class="comment-content">${c.comment_text}</span>
+                    <button class="delete-btn" onclick="deleteComment(event, ${c.comment_id})">삭제</button>
                 </li>
             `).join('');
 
@@ -137,7 +139,7 @@
                 reaction: type
             })
         });
-        loadPageData(); // 변경된 카운트 반영을 위해 새로고침
+        loadPageData();
     }
 
     // 4. 댓글 등록 전송 [cite: 5, 18]
@@ -146,7 +148,7 @@
     if (!input.value) return alert("내용을 입력해주세요!");
 
     try {
-        await fetch('http://localhost:3000/api/reaction', { // ✅ 경로 수정: /api/reaction -> /api/comment
+        await fetch('http://localhost:3000/api/comment', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -162,6 +164,29 @@
         console.error("댓글 등록 중 오류 발생:", error);
     }
     }
+
+    //댓글삭제
+    async function deleteComment(event, commentId) {
+    event.stopPropagation();
+
+    if (!confirm("댓글을 삭제할까요?")) return;
+
+    try {
+        const response = await fetch(`http://localhost:3000/api/comment/${commentId}`, {
+            method: 'DELETE'
+        });
+
+        if (!response.ok) {
+            alert("삭제 실패");
+            return;
+        }
+
+        await loadPageData();
+    } catch (error) {
+        console.error("댓글 삭제 오류:", error);
+        alert("서버 연결 실패");
+    }
+}
 </script>
 
 </body>

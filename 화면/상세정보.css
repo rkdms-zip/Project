@@ -135,7 +135,11 @@
         }
 
         .comment-list { list-style: none; padding: 0; }
-        .comment-item { padding: 20px 0; border-bottom: 1px solid #eee; }
+        .comment-item { 
+            padding: 20px 0; 
+            border-bottom: 1px solid #eee; 
+            position: relative;
+        }
         .comment-nick { font-weight: 800; display: block; margin-bottom: 8px; color: var(--main-color); }
         .comment-content { font-size: 1rem; color: #444; }
 
@@ -216,4 +220,21 @@
   font-weight: 800;
   box-shadow: 0 8px 20px rgba(47, 111, 237, 0.22);
   cursor: pointer;
+}
+
+.delete-btn {
+    position: absolute;
+    right: 20px;
+    top: 20px;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 10px;
+    background: #ffffff;
+    color: rgb(158, 158, 158);
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.delete-btn:hover {
+    text-decoration: underline;
 }
