@@ -21,7 +21,6 @@ box-sizing: border-box;
     --text-main: #333;
 }
 
-/* 🔥 핵심 수정: body flex 제거 */
 body {
     margin: 0;
     padding: 0;
@@ -232,7 +231,7 @@ body {
             <a href="메인화면.html">홈</a>
             <a href="챗봇.html" class="active-link">챗봇</a>
             <a href="마이페이지.html">마이페이지</a>
-            <button class="login-btn" onclick="logout()">로그아웃</button>
+            <button class="login-btn" id="authBtn"></button>
         </nav>
     </div>
 </header>
@@ -262,6 +261,26 @@ body {
 </div>
 
 <script>
+const loginUser = JSON.parse(localStorage.getItem("loginUser"));
+
+window.onload = function () {
+    const btn = document.getElementById('authBtn');
+    if (!btn) return;
+
+    if (loginUser) {
+        btn.innerText = "로그아웃";
+        btn.onclick = function () {
+            localStorage.removeItem("loginUser");
+            alert("로그아웃 되었습니다.");
+            window.location.href = "메인화면.html";
+        };
+    } else {
+        btn.innerText = "로그인";
+        btn.onclick = () => window.location.href = "로그인.html";
+    }
+};
+
+
 async function sendMessage() {
     const input = document.getElementById('userInput');
     const chatWindow = document.getElementById('chatWindow');

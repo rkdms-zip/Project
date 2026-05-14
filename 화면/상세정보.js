@@ -3,7 +3,23 @@ const POLICY_ID = params.get("id");
 const loginUser = JSON.parse(localStorage.getItem("loginUser"));
 const USER_ID = loginUser ? loginUser.id : null;
 
-window.onload = () => loadPageData();
+window.onload = () => {
+    loadPageData();
+    initAuthBtn();
+};
+
+function initAuthBtn() {
+    const btn = document.getElementById('authBtn');
+    if (!btn) return;
+
+    if (loginUser) {
+        btn.innerText = "로그아웃";
+        btn.onclick = logout;
+    } else {
+        btn.innerText = "로그인";
+        btn.onclick = () => window.location.href = "로그인.html";
+    }
+}
 
 async function loadPageData() {
     try {
