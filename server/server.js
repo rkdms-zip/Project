@@ -153,7 +153,8 @@ app.get("/api/policy/:policy_id", (req, res) => {
     }
 
     const policy = result[0];
-    // 좋아요/싫어요 조회
+
+    // 좋아요 / 싫어요 조회
     const statsSql = `
       SELECT
         SUM(CASE WHEN reaction = 'like' THEN 1 ELSE 0 END) AS likes,
@@ -174,6 +175,7 @@ app.get("/api/policy/:policy_id", (req, res) => {
       // 댓글 조회
       const commentSql = `
         SELECT
+          c.comment_id,
           c.comment_text,
           u.name AS nick
         FROM comment c
@@ -192,32 +194,43 @@ app.get("/api/policy/:policy_id", (req, res) => {
           });
         }
 
-  
-      res.json({
-        policy: {
-          title: policy.policy_name,
-          period: `${policy.start_date || "-"} ~ ${policy.end_date || "상시"}`,
-          benefit: policy.support_content || "-",
-          summary: policy.description || "-",
-          target: `
-  지역: ${policy.region || "-"}
-  카테고리: ${policy.category || "-"}
-  기관: ${policy.organization || "-"}
-          `,
-        },
+        res.json({
+          policy: {
+            policy_id: policy.policy_id,
 
-        stats: {
-          likes: statsResult[0].likes || 0,
-          dislikes: statsResult[0].dislikes || 0,
-        },
+            title: policy.policy_name || "-",
 
-        comments: commentResult || [],
+            period:
+              `${policy.start_date || "-"} ~ ${policy.end_date || "상시"}`,
+
+            organization: policy.organization || "-",
+
+            min_age: policy.min_age,
+
+            max_age: policy.max_age,
+
+            description: policy.description || "-",
+
+            support_content: policy.support_content || "-",
+
+            apply_url: policy.apply_url || "",
+
+            category: policy.category || "-",
+
+            region: policy.region || "-",
+          },
+
+          stats: {
+            likes: statsResult[0].likes || 0,
+            dislikes: statsResult[0].dislikes || 0,
+          },
+
+          comments: commentResult || [],
+        });
       });
     });
   });
-  });
 });
-
 
 // 사용자 조건 저장
 app.post("/api/user-conditions", (req, res) => {
@@ -289,69 +302,109 @@ app.get("/api/recommendations/:users_id", (req, res) => {
   const users_id = req.params.users_id;
 
   const sql = `
-  SELECT
-    p.policy_id AS policy_id,
-    p.policy_name AS title,
-    p.description AS description,
-    p.region AS region,
-    p.category AS category,
-    p.end_date AS end_date,
-    p.apply_url AS apply_url,
+    SELECT
+      p.policy_id AS id,
+      p.policy_name AS title,
+      p.description AS description,
+      p.region AS region,
+      p.category AS category,
+      p.end_date AS end_date,
+      p.apply_url AS apply_url,
 
-    CASE
-      WHEN p.end_date IS NULL OR TRIM(p.end_date) = '' THEN '상시'
-      WHEN p.end_date REGEXP '^[0-9]{8}$'
-        THEN DATE_FORMAT(STR_TO_DATE(p.end_date, '%Y%m%d'), '%Y-%m-%d')
-      WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-        THEN p.end_date
-      ELSE '상시'
-    END AS deadlineText,
+      CASE
+        WHEN p.end_date IS NULL THEN '상시'
+        ELSE DATE_FORMAT(p.end_date, '%Y-%m-%d')
+      END AS deadlineText,
 
-    CASE
-      WHEN p.region IS NOT NULL
-       AND u.region IS NOT NULL
-       AND p.region NOT LIKE CONCAT('%', u.region, '%')
-       AND u.region NOT LIKE CONCAT('%', p.region, '%')
-      THEN 0
+      CASE
+        -- 거주지 불일치
+        WHEN p.region IS NOT NULL
+         AND u.region IS NOT NULL
+         AND p.region NOT LIKE CONCAT('%', u.region, '%')
+        THEN 0
 
-      WHEN (p.min_age IS NOT NULL AND u.age < p.min_age)
-        OR (p.max_age IS NOT NULL AND u.age > p.max_age)
-      THEN 0
+        -- 나이 불일치
+        WHEN (p.min_age IS NOT NULL AND u.age < p.min_age)
+          OR (p.max_age IS NOT NULL AND u.age > p.max_age)
+        THEN 0
 
-      ELSE
+        -- 성별 불일치
+        WHEN p.gender_condition IS NOT NULL
+         AND p.gender_condition <> u.gender
+        THEN 0
+
+        -- 병역 상태 불일치
+        WHEN p.military_condition IS NOT NULL
+         AND p.military_condition <> u.military_status
+        THEN 0
+
+        -- 재직 상태 불일치
+        WHEN p.employment_condition IS NOT NULL
+         AND p.employment_condition <> u.employment_status
+        THEN 0
+
+        ELSE
         (
+          50
+          +
           CASE
-            WHEN (p.min_age IS NULL OR u.age >= p.min_age)
-             AND (p.max_age IS NULL OR u.age <= p.max_age)
-            THEN 30 ELSE 0
+            WHEN (p.min_income IS NULL OR p.min_income <= u.income)
+             AND (p.max_income IS NULL OR p.max_income >= u.income)
+            THEN 20
+            ELSE 0
           END
           +
           CASE
-            WHEN p.max_income IS NULL OR p.max_income = 0 OR u.income <= p.max_income
-            THEN 40 ELSE 0
+            WHEN p.household_condition IS NOT NULL
+             AND p.household_condition = u.household_type
+            THEN 15
+            ELSE 0
           END
           +
           CASE
-            WHEN p.category = '주거지원' THEN 30
+            WHEN p.vulnerable_condition IS NOT NULL
+             AND p.vulnerable_condition = u.vulnerable_status
+            THEN 15
             ELSE 0
           END
         )
-    END AS score,
+      END AS score,
 
-    '지역, 연령, 소득 조건을 기준으로 계산됨' AS reason
+      '조건 기반으로 추천되었습니다.' AS reason
 
-  FROM user_conditions u
-  JOIN policy p
-  WHERE u.users_id = ?
-    AND u.condition_id = (
-      SELECT MAX(condition_id)
-      FROM user_conditions
-      WHERE users_id = ?
-    )
+    FROM user_conditions u
+    JOIN policy p
 
-  HAVING score > 0
-  ORDER BY score DESC
-`;
+    WHERE u.users_id = ?
+      AND u.condition_id = (
+        SELECT MAX(condition_id)
+        FROM user_conditions
+        WHERE users_id = ?
+      )
+
+      AND (
+        CASE 
+          WHEN p.start_date REGEXP '^[0-9]{8}$'
+            THEN STR_TO_DATE(p.start_date, '%Y%m%d')
+          WHEN p.start_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+            THEN STR_TO_DATE(p.start_date, '%Y-%m-%d')
+          ELSE '1900-01-01'
+        END
+      ) <= CURDATE()
+
+      AND (
+        CASE
+          WHEN p.end_date REGEXP '^[0-9]{8}$'
+            THEN STR_TO_DATE(p.end_date, '%Y%m%d')
+          WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+            THEN STR_TO_DATE(p.end_date, '%Y-%m-%d')
+          ELSE '9999-12-31'
+        END
+      ) >= CURDATE()
+
+    HAVING score > 0
+    ORDER BY score DESC
+  `;
 
   db.query(sql, [users_id, users_id], (err, result) => {
     if (err) {
@@ -607,6 +660,38 @@ app.post("/api/comment", (req, res) => {
 
     res.json({
       message: "댓글 저장 성공",
+    });
+  });
+});
+
+// 댓글 삭제
+app.delete("/api/comment/:comment_id", (req, res) => {
+
+  const { comment_id } = req.params;
+
+  const sql = `
+    DELETE FROM comment
+    WHERE comment_id = ?
+  `;
+
+  db.query(sql, [comment_id], (err, result) => {
+
+    if (err) {
+      console.error("댓글 삭제 오류:", err);
+
+      return res.status(500).json({
+        message: "댓글 삭제 실패",
+      });
+    }
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        message: "댓글 없음",
+      });
+    }
+
+    res.json({
+      message: "댓글 삭제 성공",
     });
   });
 });

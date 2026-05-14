@@ -94,8 +94,8 @@ a {
   color: #566174;
 }
 
-.nav a:hover,
-.active-link {
+.nav a:not(.login-btn):hover,
+.nav a.active-link {
   color: #2f6fed;
 }
 
@@ -673,7 +673,7 @@ a {
 }
 
 @media (max-width: 560px) {
-
+ 
   .mypage-hero h1 {
     font-size: 30px;
   }
