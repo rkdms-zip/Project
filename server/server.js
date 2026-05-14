@@ -299,58 +299,104 @@ app.get("/api/recommendations/:users_id", (req, res) => {
     p.apply_url AS apply_url,
 
     CASE
-      WHEN p.end_date IS NULL OR TRIM(p.end_date) = '' THEN '상시'
-      WHEN p.end_date REGEXP '^[0-9]{8}$'
-        THEN DATE_FORMAT(STR_TO_DATE(p.end_date, '%Y%m%d'), '%Y-%m-%d')
-      WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-        THEN p.end_date
-      ELSE '상시'
-    END AS deadlineText,
+        WHEN p.end_date IS NULL THEN '상시'
+        ELSE DATE_FORMAT(p.end_date, '%Y-%m-%d')
+      END AS deadlineText,
 
-    CASE
-      WHEN p.region IS NOT NULL
-       AND u.region IS NOT NULL
-       AND p.region NOT LIKE CONCAT('%', u.region, '%')
-       AND u.region NOT LIKE CONCAT('%', p.region, '%')
-      THEN 0
+       CASE
 
-      WHEN (p.min_age IS NOT NULL AND u.age < p.min_age)
-        OR (p.max_age IS NOT NULL AND u.age > p.max_age)
-      THEN 0
+            -- 거주지 불일치
+            WHEN p.region IS NOT NULL
+             AND p.region NOT LIKE CONCAT('%', ?, '%')
+            THEN 0
 
-      ELSE
+            -- 나이 불일치
+            WHEN (p.min_age IS NOT NULL AND ? < p.min_age)
+              OR (p.max_age IS NOT NULL AND ? > p.max_age)
+            THEN 0
+
+            -- 성별 불일치
+            WHEN p.gender_condition IS NOT NULL
+             AND p.gender_condition <> ?
+            THEN 0
+
+            -- 병역 상태 불일치
+            WHEN p.military_condition IS NOT NULL
+             AND p.military_condition <> ?
+            THEN 0
+
+            -- 재직 상태 불일치
+            WHEN p.employment_condition IS NOT NULL
+             AND p.employment_condition <> ?
+            THEN 0
+
+            ELSE
+            (
+
+                -- 기본 점수
+                50
+
+                +
+
+                -- 소득 점수
+                (CASE
+                    WHEN (p.min_income IS NULL OR p.min_income <= ?)
+                     AND (p.max_income IS NULL OR p.max_income >= ?)
+                    THEN 20
+                    ELSE 0
+                END)
+
+                +
+
+                -- 가구특성 점수
+                (CASE
+                    WHEN p.household_condition = ?
+                    THEN 15
+                    ELSE 0
+                END)
+
+                +
+
+                -- 취약계층 점수
+                (CASE
+                    WHEN p.vulnerable_condition = ?
+                    THEN 15
+                    ELSE 0
+                END)
+
+            )
+
+        END AS score
+
+    FROM policy p
+
+    WHERE
+
         (
-          CASE
-            WHEN (p.min_age IS NULL OR u.age >= p.min_age)
-             AND (p.max_age IS NULL OR u.age <= p.max_age)
-            THEN 30 ELSE 0
-          END
-          +
-          CASE
-            WHEN p.max_income IS NULL OR p.max_income = 0 OR u.income <= p.max_income
-            THEN 40 ELSE 0
-          END
-          +
-          CASE
-            WHEN p.category = '주거지원' THEN 30
-            ELSE 0
-          END
-        )
-    END AS score,
+            CASE 
+                WHEN p.start_date REGEXP '^[0-9]{8}$'
+                    THEN STR_TO_DATE(p.start_date, '%Y%m%d')
+                WHEN p.start_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                    THEN STR_TO_DATE(p.start_date, '%Y-%m-%d')
+            END
+        ) <= CURDATE()
 
-    '지역, 연령, 소득 조건을 기준으로 계산됨' AS reason
+        AND (
 
-  FROM user_conditions u
-  JOIN policy p
-  WHERE u.users_id = ?
-    AND u.condition_id = (
-      SELECT MAX(condition_id)
-      FROM user_conditions
-      WHERE users_id = ?
-    )
+            CASE
+                WHEN p.end_date REGEXP '^[0-9]{8}$'
+                    THEN STR_TO_DATE(p.end_date, '%Y%m%d')
+                WHEN p.end_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                    THEN STR_TO_DATE(p.end_date, '%Y-%m-%d')
+                ELSE '9999-12-31'
 
-  HAVING score > 0
-  ORDER BY score DESC
+            END
+
+        ) >= CURDATE()
+
+    HAVING score > 0
+
+    ORDER BY score DESC
 `;
 
   db.query(sql, [users_id, users_id], (err, result) => {
