@@ -75,7 +75,7 @@ body {
     display: flex;
     align-items: center;
     gap: 24px;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     color: #566174;
 }
@@ -86,7 +86,7 @@ body {
 }
 
 .nav a:hover,
-.active-link {
+.nav .active-link {
     color: #2f6fed;
 }
 
@@ -223,13 +223,14 @@ body {
 <!-- 상단바 -->
 <header class="header">
     <div class="header-inner">
-        <a href="index.html" class="logo">
+        <a href="메인화면.html" class="logo">
             <div class="logo-mark">청</div>
             <span>청온</span>
         </a>
 
         <nav class="nav">
             <a href="메인화면.html">홈</a>
+            <a href="챗봇.html" class="active-link">챗봇</a>
             <a href="마이페이지.html">마이페이지</a>
             <button class="login-btn" onclick="logout()">로그아웃</button>
         </nav>
